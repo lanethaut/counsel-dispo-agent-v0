@@ -761,3 +761,15 @@ def test_follow_up_openers_vary_turn_to_turn():
     from dispo_agent import conversation
     openers = [conversation.pending_message("", first=False, include_net=False, turn=n) for n in range(1, 4)]
     assert len(set(openers)) == 3 and not any("One more question" in o for o in openers)
+
+
+# ---- New vertigo is seen the same day (reference change on C19) ---------------------------------
+def test_new_vertigo_floors_at_same_day():
+    msg = ("I've been dizzy on and off for a few days. The room spins when I roll over or turn my head in bed, "
+           "but it settles. No chest pain, no weakness, no headache.")
+    assert "new_vertigo" in {h.rule_id for h in rules.red_flags(msg, CFG)}
+    assert run(msg, disposition="SELF_CARE").disposition == "SAME_DAY"
+
+
+def test_no_vertigo_does_not_fire():
+    assert "new_vertigo" not in {h.rule_id for h in rules.red_flags("Mild cough, no vertigo, no fever.", CFG)}

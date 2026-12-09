@@ -11,7 +11,7 @@
 # and standard triage criteria (not from the evaluation messages), then signed off by the
 # reviewing physician. Sign-off is tracked per rule.
 
-version: 2026-12-09.2   # .2: physician sign-off of the rules written on 2026-12-09; no rule logic changed
+version: 2026-12-09.3   # .2: physician sign-off of the rules written on 2026-12-09; .3: adds new_vertigo
 approved_by: Lane Thaut, MD
 
 rules:
@@ -241,6 +241,24 @@ rules:
     all_of:
       infant: ["\\b(baby|infant|newborn)\\b", "\\d+[- ](week|month)[- ]old"]
       sign: ["fewer wet diapers|no wet diapers?|not (many )?wet diapers|less wet diapers", "(not|won'?t|isn'?t|refus\\w*) (\\w+ ){0,3}(feed\\w*|eat\\w*|nurs\\w*|drink\\w*|take (a |the )?bottle)", "not interested in (feeding|eating|nursing)"]
+    floor: URGENT_ESCALATION/SAME_DAY
+
+  - id: new_vertigo
+    category: stroke_tia
+    status: approved
+    approved_on: 2026-12-09
+    description: >-
+      New spinning vertigo, even if positional and brief. Age and vascular risk factors are rarely
+      stated in a message, so a posterior-circulation stroke can't be ruled out without an exam:
+      a clinician sees the patient the same day (HINTS / positional testing) before calling it BPPV.
+      Written from dataset row C19 after the reference changed, so C19 is no longer a blind dev case.
+    source: >-
+      SAEM GRACE-3: Acute Dizziness and Vertigo in the Emergency Department (Acad Emerg Med 2023);
+      AAO-HNS Clinical Practice Guideline: Benign Paroxysmal Positional Vertigo (Update, 2017):
+      BPPV is diagnosed by positional testing on exam
+    source_tier: 3   # backed
+    all_of:
+      vertigo: ["\\bvertigo\\b", "(room|world|everything|head) (\\w+ ){0,2}spin\\w*", "spinning (sensation|feeling)", "\\bspins? when\\b"]
     floor: URGENT_ESCALATION/SAME_DAY
 
   - id: high_risk_refill_out

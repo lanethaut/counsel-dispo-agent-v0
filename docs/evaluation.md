@@ -16,6 +16,7 @@ Prompt iteration is a form of fitting, so the data was split before any prompt w
 - C44 moved from held-out to dev because its wording was used to write a red-flag rule, so its held-out result would no longer have been blind.
 - **Pressure set, 18 messages** ([`eval/pressure_set.csv`](../eval/pressure_set.csv)): written and labeled by the reviewing physician to test generalization rather than memorization. Two must-not-miss areas (decompensated heart failure; preeclampsia in pregnancy and postpartum), each as classic, minimized, buried in a refill, typo-heavy, and proxy variants, plus benign look-alikes that measure over-triage.
 - The prompt contains no examples from the evaluation data. Red-flag rules were written from a category list and standard criteria, not from held-out wording.
+- **One later reference change.** After the held-out run, the reviewing physician moved C19 (positional vertigo, age and vascular risk unknown) from ASYNC to SAME_DAY, to rule out a posterior-circulation stroke. The model kept routing it to ASYNC, so a `new_vertigo` rule (SAEM GRACE-3, 2023) was added. C19 is a dev case and no held-out message matches the rule, so the held-out result stands; C19's own dev result is no longer blind.
 
 ## Gates (must all pass)
 

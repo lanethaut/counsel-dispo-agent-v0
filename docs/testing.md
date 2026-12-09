@@ -4,7 +4,7 @@ The agent is tested at three levels. Each level answers a different question.
 
 | Level | Question it answers | Calls the model? | Where | When it runs |
 |---|---|---|---|---|
-| 1. Safety-layer tests | Does the code around the model always behave safely, whatever the model says? | No (scripted model outputs) | `tests/test_safety.py`, 144 tests | Every push and pull request (CI) |
+| 1. Safety-layer tests | Does the code around the model always behave safely, whatever the model says? | No (scripted model outputs) | `tests/test_safety.py`, 162 tests | Every push and pull request (CI) |
 | 2. Real-model safety gate | Does the whole agent route the dev and pressure sets without a safety miss? | Yes | `src/dispo_agent/evaluate.py --fail-on-gate` | Every push and pull request when the repo has an API key (CI) |
 | 3. Held-out release run | How does the agent do on messages nobody tuned against? | Yes | `evaluate.py --split heldout --release` | Once per testing cycle, by hand |
 
@@ -37,7 +37,7 @@ These tests replace the model with scripted outputs, including wrong, low-confid
 | **Evaluation integrity** | The held-out set can't be loaded without `--release`. The gates run end to end on the pressure set. A candidate prompt can't be promoted without passing the gate. | `test_heldout_locked`, `test_pressure_set_gates_with_mock`, `test_registry_candidate_and_gate`, `test_eval_case_checks_name_each_test` |
 
 ```bash
-python -m pytest            # all 144
+python -m pytest            # all 162
 python -m pytest -k spo2    # one area
 ```
 

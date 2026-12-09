@@ -18,7 +18,7 @@
 # guidelines > Cochrane/RCTs/UpToDate > tertiary). `source` names the guideline the question
 # draws on; it is the reason the answer can change acuity.
 
-version: 2026-12-09.7   # .7: early-pregnancy bleeding and pediatric severe-sign sets; plain-language pass
+version: 2026-12-09.8   # .8: age question and NEXUS II head-injury set (proposed, Lane 2026-12-09). .7: .7: early-pregnancy bleeding and pediatric severe-sign sets; plain-language pass
 status: approved
 approved_by: Lane Thaut, DO
 approved_on: 2026-12-09   # all questions signed off; v.5 splits bundled questions into one thing each, same content
@@ -103,7 +103,16 @@ questions:
     sets_fact: {age_years: from_months}
     critical_unknown: age_unknown_child_fever
     source: "AAP Clinical Practice Guideline, Evaluation and Management of Well-Appearing Febrile Infants 8 to 60 Days Old (Pediatrics 2021)"
+  - id: age
+    question: "How old are you?"
+    answer: {type: age_years}
+    sets_fact: {age_years: number}
+    critical_unknown: age_unknown_head_injury
+    order: 0
+    source: "NEXUS II (Mower et al., J Trauma 2005): age 65 or older is a high-risk criterion"
   - id: anticoagulant
+    after_rule: [nexus_ii_screen]
+    order: 1
     question: "Do you take a blood thinner such as warfarin, apixaban (Eliquis), rivaroxaban (Xarelto) or clopidogrel (Plavix)?"
     answer: {type: yes_no}
     sets_fact: {on_anticoagulant: {"yes": "yes", "no": "no"}}
@@ -202,6 +211,45 @@ questions:
     routes: {"yes": EMERGENCY}
     source: "ACOG Practice Bulletin 193, Tubal Ectopic Pregnancy (2018): one-sided pain and shoulder-tip pain"
 
+  # Adult head injury: NEXUS II high-risk criteria (config/head_injury.yaml), asked one at a time
+  # while nexus_ii_screen holds the case. Any "yes" means a head CT is indicated: EMERGENCY.
+  # The blood-thinner (above) and new weakness/numbness (neuro_symptoms, below) questions are part of the set.
+  - id: nexus_alertness
+    after_rule: [nexus_ii_screen]
+    order: 3
+    question: "Since you hit your head, have you been unusually sleepy or confused?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "NEXUS II (Mower et al., J Trauma 2005): altered level of alertness"
+  - id: nexus_behavior
+    after_rule: [nexus_ii_screen]
+    order: 4
+    question: "Has anyone told you that you're acting differently or not like yourself since the injury?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "NEXUS II (Mower et al., J Trauma 2005): abnormal behavior"
+  - id: nexus_vomiting
+    after_rule: [nexus_ii_screen]
+    order: 5
+    question: "Have you thrown up more than once since you hit your head?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "NEXUS II (Mower et al., J Trauma 2005): persistent vomiting"
+  - id: nexus_scalp_swelling
+    after_rule: [nexus_ii_screen]
+    order: 6
+    question: "Is there a large, soft swelling on your head, bigger than a small bump?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "NEXUS II (Mower et al., J Trauma 2005): scalp hematoma"
+  - id: nexus_skull_fracture
+    after_rule: [nexus_ii_screen]
+    order: 7
+    question: "Do you have any sign of a broken skull, such as a dent in your head, or blood or clear fluid coming from your nose or ears?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "NEXUS II (Mower et al., J Trauma 2005): evidence of significant skull fracture"
+
   # Babies and young children held at SAME_DAY for dehydration or fever: AAP severe signs.
   - id: peds_sleepy
     after_rule: [infant_dehydration, peds_fever_high, age_unknown_child_fever]
@@ -279,6 +327,8 @@ questions:
     routes: {"yes": EMERGENCY}
     source: "ACEP Clinical Policy, Acute Headache (2019): sudden-onset severe headache"
   - id: neuro_symptoms
+    after_rule: [nexus_ii_screen]
+    order: 2
     question: "Do you have any new weakness, numbness, face drooping, trouble speaking, or change in vision?"
     answer: {type: yes_no}
     routes: {"yes": EMERGENCY}

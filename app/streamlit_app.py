@@ -86,7 +86,9 @@ def make_agent(force_mock: bool, cfg=None) -> Agent:
 
 
 def reset_conversation() -> None:
-    for k in ("chat", "conv_turns", "conv_retracted", "conv_answers", "pending", "expected"):
+    for k in ("chat", "conv_turns", "conv_retracted", "conv_answers", "pending", "expected", "keep_open"):
+        st.session_state.pop(k, None)
+    for k in [k for k in st.session_state if str(k).startswith(("fb_open", "fb_saved"))]:
         st.session_state.pop(k, None)
 
 
@@ -149,31 +151,40 @@ def show_result(res, key: str, feedback: bool = True) -> None:
     with st.expander("Extracted facts"):
         st.json(res.facts)
     if feedback:
+        ss = st.session_state
+
+        def rate(rating: str, msg: str) -> None:
+            # Callbacks run before the rerun, so the clinician view stays open and shows the result.
+            ss["keep_open"] = key
+            if rating == "down":
+                ss[f"fb_open{key}"] = True
+                return
+            ev.add_feedback({"rating": rating, "message": msg, "predicted": res.disposition, "versions": res.versions})
+            ss[f"fb_saved{key}"] = "Marked correct. Saved to the feedback log." if rating == "up" else \
+                "Marked unsure. Saved for a second clinician to review."
+
         st.markdown("**Clinician feedback**")
         f1, f2, f3, f4 = st.columns([1, 1, 1, 4])
-        rating = None
-        if f1.button("👍 Correct", key=f"up{key}"):
-            rating = "up"
-        if f2.button("👎 Wrong", key=f"down{key}"):
-            st.session_state[f"fb_open{key}"] = True
-        if f3.button("❓ Unsure", key=f"q{key}"):
-            rating = "unsure"
-        if st.session_state.get(f"fb_open{key}"):
+        msg = st.session_state.get("triage_msg", "")
+        f1.button("👍 Correct", key=f"up{key}", on_click=rate, args=("up", msg))
+        f2.button("👎 Wrong", key=f"down{key}", on_click=rate, args=("down", msg))
+        f3.button("❓ Unsure", key=f"q{key}", on_click=rate, args=("unsure", msg))
+        if ss.get(f"fb_saved{key}"):
+            st.success(ss[f"fb_saved{key}"])
+        if ss.get(f"fb_open{key}"):
             with st.form(f"fbform{key}"):
                 correct = st.selectbox("Correct disposition", DISPOSITIONS[::-1])
                 what = st.selectbox("What went wrong", ["disposition", "missed red flag", "false red flag", "extraction error",
                                                         "patient message", "rationale"])
                 reason = st.text_input("Reason")
                 if st.form_submit_button("Submit 👎"):
-                    ev.add_feedback({"rating": "down", "message": st.session_state["triage_msg"], "predicted": res.disposition,
+                    ev.add_feedback({"rating": "down", "message": msg, "predicted": res.disposition,
                                      "correct_disposition": correct, "what": what, "reason": reason,
                                      "si": res.si_flag, "versions": res.versions})
-                    st.session_state[f"fb_open{key}"] = False
-                    st.success("Saved to the review queue and the regression set.")
-        if rating:
-            ev.add_feedback({"rating": rating, "message": st.session_state["triage_msg"], "predicted": res.disposition,
-                             "versions": res.versions})
-            st.success("Feedback saved.")
+                    ss[f"fb_open{key}"] = False
+                    ss[f"fb_saved{key}"] = "Saved to the review queue and the regression set."
+                    ss["keep_open"] = key
+                    st.success(ss[f"fb_saved{key}"])
 
 
 # ---------------------------------------------------------------------------------- Triage (chat)
@@ -268,12 +279,15 @@ def render_assistant(turn: dict, idx: int, animate: bool = False) -> None:
                 for i, o in enumerate(opts):
                     cols[i].button(o, key=f"opt{idx}_{i}", use_container_width=True, on_click=choose_answer, args=(o,))
                 st.caption("Tap an answer, or type your own below.")
+        if turn.get("alerted"):
+            st.markdown("<span class=pill style='background:#FEF0C7;color:#93370D'>🔔 Clinician alerted · will contact the patient now</span>",
+                        unsafe_allow_html=True)
         if res is not None and res.redirected and st.session_state.get("demo_mode") == "Test patients":
             st.markdown("<span class=pill>No triage · not a health message · no clinician contact</span>", unsafe_allow_html=True)
         elif res is not None and turn.get("pending") and st.session_state.get("demo_mode") == "Test patients":
             st.markdown(f"<span class=pill>Asking questions · provisional {LABEL[res.disposition]} (not shown to the patient)</span>",
                         unsafe_allow_html=True)
-            with st.expander("Clinician view: facts, sources, rules, versions, cost"):
+            with st.expander("Clinician view: facts, sources, rules, versions, cost", expanded=st.session_state.get("keep_open") == f"c{idx}"):
                 st.session_state["triage_msg"] = turn["message"]
                 show_result(res, f"c{idx}")
         elif res is not None and st.session_state.get("demo_mode") == "Test patients":
@@ -282,7 +296,7 @@ def render_assistant(turn: dict, idx: int, animate: bool = False) -> None:
             st.markdown(f"<div style='margin-top:6px'>{badge(res.disposition)}"
                         + (f" &nbsp; <span style='color:{MUTED}'>expected</span> {badge(exp)} {'✅' if res.disposition == exp else ('⬆️ over' if ok else '⚠️ under')}"
                            if exp else "") + "</div>", unsafe_allow_html=True)
-            with st.expander("Clinician view: facts, sources, rules, versions, cost"):
+            with st.expander("Clinician view: facts, sources, rules, versions, cost", expanded=st.session_state.get("keep_open") == f"c{idx}"):
                 st.session_state["triage_msg"] = turn["message"]
                 show_result(res, f"c{idx}")
 
@@ -411,16 +425,24 @@ with tab_triage:
                     res.review_reasons.append(f"patient's answer to '{reask.get('base_question', reask['question'])}' could not be read twice")
                     _, nxt = patient_reply(res, answers)
             turn = {"role": "assistant", "res": res, "question": nxt}
+            if last_res is not None and last_res.disposition == "EMERGENCY" and res.disposition == "EMERGENCY" and conversation.cant_go(text):
+                # "I can't go": a new reply that still points to the ER, and a clinician is alerted now.
+                turn["text"] = conversation.cant_go_reply(res.patient_message)
+                turn["alerted"] = True
+                res.human_review = res.clinician_confirms = True
+                res.review_reasons.append("patient says they can't or won't go to emergency care: clinician alerted to contact them now")
             if handoff:
                 turn["text"] = res.patient_message + " " + followups.HANDOFF_NOTE
             ack = conversation.acknowledge(kind, last_res.disposition if last_res else None, res.disposition)
-            if kind == "status_change" and res.disposition == "EMERGENCY":
+            if turn.get("alerted"):
+                pass
+            elif kind == "status_change" and res.disposition == "EMERGENCY":
                 # A red flag that went away: the advice stands, with the cited reason why (resolving_red_flags.yaml).
                 turn["text"] = conversation.resolved_reply(conversation.resolving_entry("\n".join(turns), res.hits, cfg),
                                                            ACTION["EMERGENCY"], SOFT_STOP)
             elif ack and kind == "status_change" and last_res is not None and res.disposition == last_res.disposition:
                 turn["text"] = " ".join([ack, ACTION[res.disposition]])
-            elif ack:
+            elif ack and not turn.get("alerted"):
                 turn["text"] = ack + " " + res.patient_message
         r = turn.get("res")
         net_shown = any(t["role"] == "assistant" and conversation.NET_RE.search(t.get("text") or (t["res"].patient_message if t.get("res") else ""))

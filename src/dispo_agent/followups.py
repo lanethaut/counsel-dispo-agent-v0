@@ -153,6 +153,8 @@ def apply_answers(facts: dict[str, Any], answers: dict[str, str], cfg: Config) -
                     val = {"day": n / 365, "week": n / 52, "month": n / 12, "year": n}[unit]
             elif kind == "number":
                 val = number_answer(a, q)
+            elif kind == "age_years":
+                val = age_answer(a)
             elif kind == "temperature":
                 t = extract_vitals("temp " + a)["temp_f"]
                 val = t
@@ -229,6 +231,15 @@ def number_answer(raw: str, q: dict[str, Any]) -> float | None:
     return val if q["answer"].get("min", 0) <= val <= q["answer"].get("max", 1e9) else None
 
 
+def age_answer(raw: str) -> float | None:
+    """An age in years from a short reply ("35", "I'm 70", "72 years old")."""
+    a = str(raw)
+    if len(a.split()) > 8:
+        return None
+    m = re.search(r"\b(\d{1,3})\b", a)
+    return float(m.group(1)) if m and 0 < int(m.group(1)) <= 120 else None
+
+
 def understood(qid: str, raw: str, cfg: Config) -> bool:
     """Whether an answer could be read. An unread answer to a library question is asked again."""
     q = library(cfg).get(qid)
@@ -239,6 +250,8 @@ def understood(qid: str, raw: str, cfg: Config) -> bool:
         return _choice(raw, q) is not None
     if kind == "yes_no":
         return _yes_no(raw) is not None
+    if kind == "age_years":
+        return age_answer(raw) is not None
     if kind == "number":
         return number_answer(raw, q) is not None or (q["answer"].get("none_ok") and (bool(_NONE.search(raw)) or _yes_no(raw) == "no"))
     return True

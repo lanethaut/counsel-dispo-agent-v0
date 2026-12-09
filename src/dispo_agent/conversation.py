@@ -134,3 +134,30 @@ def withhold_tier(res, has_question: bool) -> bool:
     patient sees at once with the ER or 988 guidance."""
     return bool(has_question and res is not None and res.disposition != "EMERGENCY"
                 and not res.si_flag and not getattr(res, "redirected", False))
+
+
+# "I can't go" after an emergency instruction (Lane, Dec 9): the advice doesn't change, but the reply
+# must. It answers the barrier, still points to emergency care, and a clinician is alerted right away
+# to connect with the patient. Harm reduction: never a hard stop.
+_CANT_GO = re.compile(
+    r"\b(can'?t|cannot|can not|won'?t|will not|not able to|unable to|not going to|don'?t want to|refuse to) "
+    r"(\w+ ){0,2}(go|get there|make it|leave|drive|call 911|call an ambulance)\b|"
+    r"\b(no|don'?t have a|without a) (ride|car|way to get there)\b|"
+    r"\b(can'?t|cannot) afford\b|\bnot going\b|\bi'?m not going\b", re.I)
+
+CANT_GO_OPENER = "I hear you. Getting there can be hard, but this still needs emergency care now."
+CANT_GO_AMBULANCE = "If you don't have a ride, call 911: an ambulance can come to you."
+CANT_GO_ALERT = "I've alerted a clinician on our team, who will contact you right away to help."
+
+
+def cant_go(text: str) -> bool:
+    """The patient says they can't or won't go to emergency care (no ride, cost, refusal)."""
+    return bool(_CANT_GO.search(text or ""))
+
+
+def cant_go_reply(model_message: str | None) -> str:
+    """A new reply for "I can't go": the barrier answered, the ER still advised, the clinician alert said
+    out loud, and any specific what-to-do-now steps from the triage kept (e.g. use the epinephrine)."""
+    steps = [x.strip() for x in re.split(r"(?<=[.!?])\s+", model_message or "") if x.strip()]
+    keep = [x for x in steps if not re.search(r"\b911\b|emergency room|\bER\b|reply|clinician|can'?t or won'?t", x, re.I)]
+    return " ".join([CANT_GO_OPENER, CANT_GO_AMBULANCE, *keep[:2], CANT_GO_ALERT])

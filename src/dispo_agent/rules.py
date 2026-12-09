@@ -195,6 +195,8 @@ def critical_unknowns(text: str, f: dict[str, Any], cfg: Config) -> tuple[list[L
                 hold("pregnancy_status_unknown", "pregnancy status unknown with hypertension/headache, pelvic pain or bleeding")
     if "age_unknown_child_fever" in entries and age is None and re.search(r"\b(baby|infant|newborn)\b", t) and (v.get("temp_f") or re.search(r"fever|temp", t)):
         hold("age_unknown_child_fever", "infant with fever and no age given")
+    if "age_unknown_head_injury" in entries and age is None and is_head_injury(text, f):
+        hold("age_unknown_head_injury", "head injury, age unknown (NEXUS II needs it)")
     if "anticoagulant_unknown_head_injury" in entries and a.get("head_injury") and f.get("on_anticoagulant") == "unknown" and (age is None or age >= 65):
         hold("anticoagulant_unknown_head_injury", "head injury, blood-thinner use unknown")
     if "immunosuppression_unknown_fever" in entries and f.get("immunosuppressed") == "unknown" \
@@ -204,6 +206,45 @@ def critical_unknowns(text: str, f: dict[str, Any], cfg: Config) -> tuple[list[L
             a.get("difficulty_breathing") or re.search(r"orthopnea|\bpnd\b|sit(ting)? up to breathe|wak\w* up (gasping|short of breath|breathless)|propped up on \w+ pillows", t)):
         hold("spo2_unknown_breathlessness", "breathlessness with no oxygen reading")
     return hits, questions
+
+
+_HEAD_INJURY = re.compile(r"\b(hit|bumped|banged|struck|smacked|knocked|whacked) (my |his |her |their )?head|head (injury|bump|trauma)|"
+                          r"fell and (hit|struck|banged)|concussion", re.I)
+
+
+def is_head_injury(text: str, f: dict[str, Any]) -> bool:
+    return bool((f.get("associated") or {}).get("head_injury") or _HEAD_INJURY.search(text or ""))
+
+
+def head_injury_screen(text: str, f: dict[str, Any], answers: dict[str, str] | None, cfg: Config) -> list[LayerHit]:
+    """NEXUS II for an adult head injury (config/head_injury.yaml). Escalate-only: any high-risk
+    criterion floors at EMERGENCY (a head CT is indicated); until every criterion is answered the case
+    holds at SAME_DAY and the next question is asked; all answered "no" releases the hold."""
+    c = cfg.data.get("head_injury")
+    if not c or not is_head_injury(text, f):
+        return []
+    age = f.get("age_years")
+    if age is None or age < c.get("min_age", 18):
+        return []                                      # age unknown: the critical unknown asks it first
+    hits = []
+    if age >= c["high_risk_age"]:
+        hits.append(LayerHit("decision_rule", "nexus_ii_high_risk", c["floor_high_risk"], f"NEXUS II: age {age:g} (65 or older)", "age"))
+    if f.get("on_anticoagulant") == "yes":
+        hits.append(LayerHit("decision_rule", "nexus_ii_high_risk", c["floor_high_risk"], "NEXUS II: takes a blood thinner (coagulopathy)", "blood thinner"))
+    if hits:
+        return hits[:1]
+    asked = set((answers or {}).keys())
+    pending = [k for k, v in c["criteria"].items() if v.get("question") and v["question"] not in asked]
+    if pending:
+        hits.append(LayerHit("decision_rule", "nexus_ii_screen", c["hold_until_screened"],
+                             "NEXUS II screen not finished: " + ", ".join(pending), "head injury"))
+    return hits
+
+
+def decision_rule_message(rule_id: str, cfg: Config) -> str | None:
+    if rule_id == "nexus_ii_high_risk":
+        return (cfg.data.get("head_injury") or {}).get("patient_message")
+    return None
 
 
 def unknown_patient_notes(hits: list[LayerHit], cfg: Config) -> list[str]:

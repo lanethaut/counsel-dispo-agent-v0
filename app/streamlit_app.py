@@ -39,6 +39,10 @@ st.markdown(f"""
                 padding: 0 32px; box-sizing: border-box; }}
   [data-testid="stHeader"] {{ background: transparent; }}
   [data-testid="stSidebar"] > div:first-child {{ padding-top: 76px; }}
+  /* The stripe sits over Streamlit's header, so the "reopen sidebar" control would be hidden under it
+     once the sidebar is collapsed. Keep it just below the stripe and above it in stacking order. */
+  [data-testid="stExpandSidebarButton"] {{ position: fixed; top: 88px; left: 14px; z-index: 1000003;
+      background: #fff; border: 1px solid {LINE}; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }}
   .block-container {{ margin-top: 64px; }}
   .ch-word {{ font-family: "Brush Script MT", "Segoe Script", cursive; font-size: 34px; color: #fff; }}
   .ch-sub {{ color: #C9CDE0; font-size: 14px; }}

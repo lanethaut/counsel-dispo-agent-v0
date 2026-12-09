@@ -46,9 +46,20 @@ def select(cfg: Config, final: str, hits: list[LayerHit], gaps: list[dict[str, A
         if gid in lib:
             add(lib[gid])
         elif g.get("question"):
-            add({"id": "other:" + g["question"], "question": g["question"], "answer": {"type": "text"},
-                 "source": "model-worded (not in the library)"})
+            for part in split_question(g["question"]):
+                yn = bool(re.match(r"(do|does|did|is|are|was|were|have|has|had|can|could|any)\b", part, re.I))
+                add({"id": "other:" + part, "question": part, "answer": {"type": "yes_no" if yn else "text"},
+                     "source": "model-worded (not in the library)"})
     return out[: int(cfg["followups"].get("max_questions", 3))]
+
+
+def split_question(q: str) -> list[str]:
+    """One thing per question. A model-worded question that bundles several ("How long
+    have you had it, and is it getting worse, and do you have any vomiting…?") becomes separate
+    questions, asked one at a time; yes/no ones get tap-to-answer buttons."""
+    parts = [p.strip(" ,;?") for p in re.split(r",?\s+and\s+(?=(?:is|are|do|does|did|have|has|how|when|what|where|can|could|any)\b)|\?\s+", q.strip(), flags=re.I)]
+    parts = [p for p in parts if len(p.split()) >= 2]
+    return [p[0].upper() + p[1:] + "?" for p in parts] or [q]
 
 
 def _yes_no(a: str) -> str | None:

@@ -645,3 +645,25 @@ def test_tier_is_withheld_while_questions_are_open_but_not_for_emergency_or_si()
     si = run("Lately I think everyone would be better off without me.", disposition="ASYNC_PHYSICIAN")
     assert not conversation.withhold_tier(si, True)
     assert not conversation.withhold_tier(r, False)
+
+
+# ---- One thing per question (found in clinician testing: chronic nausea got four questions in one sentence) ----
+def _nausea_gap():
+    f = empty_facts()
+    f["sex"] = "male"
+    f["missing_critical_info"] = [{"fact": "course", "why": "red flags", "gap_type": "other",
+                                   "question": "How long have you had the nausea, and is it getting worse, and do you have any vomiting, "
+                                               "belly pain, weight loss, or blood in your vomit or stool?"}]
+    return f
+
+
+def test_bundled_model_question_is_split_and_the_tier_is_held():
+    from dispo_agent import conversation, followups
+    r = run("i have chronic nausea all the time", disposition="SAME_DAY", facts=_nausea_gap())
+    qs = [q["question"] for q in r.follow_ups]
+    assert qs[0] == "How long have you had the nausea?" and qs[1] == "Is it getting worse?" and len(qs) == 3
+    assert r.follow_ups[1]["answer"]["type"] == "yes_no" and followups.answer_options(r.follow_ups[1]) == ["Yes", "No"]
+    # With a question open, the patient sees no same-day plan
+    assert conversation.withhold_tier(r, True)
+    held = conversation.pending_message(r.patient_message)
+    assert "today" not in held.lower() and "clinician needs" not in held.lower()

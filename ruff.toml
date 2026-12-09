@@ -1,0 +1,5 @@
+line-length = 210  # long regex lines in the rule layer
+target-version = "py310"
+[lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E731", "E741", "E702"]

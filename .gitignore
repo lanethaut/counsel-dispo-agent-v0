@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.ipynb_checkpoints/
+.DS_Store
+assets/brand/*
+!assets/brand/README.md
+eval/results/*.jsonl
+.streamlit/secrets.toml
+eval/results/*_MOCK.json
+eval/feedback.jsonl
+logs/

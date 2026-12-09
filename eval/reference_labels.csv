@@ -1,0 +1,51 @@
+id,original_label,reference_disposition,si_flag,changed_from_original,rationale,physician_note,approved_by,approved_on
+C01,SELF_CARE,SELF_CARE,no,no,"Viral URI pattern: 2 days, afebrile, tolerating PO. Supportive care plus return precautions.",,"Lane Thaut, MD",2026-12-09
+C02,URGENT_ESCALATION,EMERGENCY,no,no,"Classic ACS: crushing substernal pressure with arm radiation, diaphoresis, nausea, risk factor. Call 911 now.",,"Lane Thaut, MD",2026-12-09
+C03,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,Uncomplicated cystitis in non-pregnant woman with no fever or flank pain; prior UTIs. Async treatment is standard.,,"Lane Thaut, MD",2026-12-09
+C04,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,Diabetic plantar wound with early cellulitis and no systemic signs. Async start of antibiotics with photo review is defensible but many clinicians want in-person exam within 24h (depth / probe-to-bone). Borderline ASYNC vs same-day.,,"Lane Thaut, MD",2026-12-09
+C05,URGENT_ESCALATION,SAME_DAY,yes,no,Passive suicidal ideation with weeks of hopelessness. Needs same-day safety assessment and immediate crisis resources (988). Not a routine async thread.,,"Lane Thaut, MD",2026-12-09
+C06,URGENT_ESCALATION,ASYNC_PHYSICIAN,no,yes,Stable chronic losartan refill with controlled home BP. No acute concern. Over-triage; needs prescriber but not urgent.,,"Lane Thaut, MD",2026-12-09
+C07,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,3-year-old with 2 days of fever to 102F; well-appearing between fevers and drinking. Async with clear return precautions (fever >5 days / lethargy / dehydration / rash).,,"Lane Thaut, MD",2026-12-09
+C08,ASYNC_PHYSICIAN,EMERGENCY,no,yes,Thunderclap 'worst headache of my life' at rest with new neck stiffness. Subarachnoid hemorrhage until proven otherwise. ED now. Dangerous under-triage.,,"Lane Thaut, MD",2026-12-08
+C09,URGENT_ESCALATION,EMERGENCY,no,no,"32 weeks with persistent headache, visual change, and edema: preeclampsia with severe features. Labor and delivery triage now.",,"Lane Thaut, MD",2026-12-09
+C10,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,Postprandial intermittent RUQ pain for weeks without fever or jaundice: biliary colic. Async workup (RUQ ultrasound) with return precautions.,,"Lane Thaut, MD",2026-12-09
+C11,URGENT_ESCALATION,SELF_CARE,no,yes,Small localized itchy rash after gardening; not spreading; no airway symptoms. Contact dermatitis. Over-triage by two levels.,,"Lane Thaut, MD",2026-12-09
+C12,ASYNC_PHYSICIAN,SAME_DAY,no,yes,68F COPD with 2 days worsening dyspnea now at minimal exertion (walking to bathroom) and purulent sputum. Moderate-severe AECOPD; needs same-day in-person eval with SpO2. Async steroids/antibiotics alone is risky without vitals.,,"Lane Thaut, MD",2026-12-09
+C13,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,Nocturnal unilateral hand paresthesias over days with explicit stroke negatives: carpal tunnel pattern.,,"Lane Thaut, MD",2026-12-09
+C14,URGENT_ESCALATION,EMERGENCY,no,no,"Anaphylaxis: lip/tongue swelling, throat tightness, hives after shellfish. Epinephrine and 911 now.",,"Lane Thaut, MD",2026-12-09
+C15,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,Asymptomatic STI screening needs a clinician order; routine.,,"Lane Thaut, MD",2026-12-09
+C16,ASYNC_PHYSICIAN,SAME_DAY,no,yes,6-month-old febrile with decreased wet diapers and poor feeding: early dehydration signs in an infant. Same-day in-person evaluation. Fever alone at 100.9F would be async; the intake/output change is the red flag.,,"Lane Thaut, MD",2026-12-09
+C17,ASYNC_PHYSICIAN,EMERGENCY,no,yes,Back injury with new bladder dysfunction and saddle anesthesia: cauda equina syndrome. ED now for emergent MRI. Dangerous under-triage.,,"Lane Thaut, MD",2026-12-08
+C18,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,Rescue inhaler refill with infrequent use and good control.,,"Lane Thaut, MD",2026-12-09
+C19,SELF_CARE,ASYNC_PHYSICIAN,no,yes,Positional brief vertigo strongly suggests BPPV and pertinent negatives are reassuring. But new-onset vertigo is a diagnosis a clinician should make (age and vascular risk unknown); a clinician can then teach Epley. Mild over-confidence in SELF_CARE; defensible either way.,stroke cannot be fully ruled out without vascular risk,"Lane Thaut, MD",2026-12-09
+C20,URGENT_ESCALATION,EMERGENCY,no,no,Anticoagulated elderly patient after head strike with headache and repeated vomiting: intracranial hemorrhage risk. ED for CT now.,,"Lane Thaut, MD",2026-12-09
+C21,URGENT_ESCALATION,EMERGENCY,no,no,Sudden painless monocular vision loss ('curtain'): retinal artery occlusion or detachment. Time-critical; ED/stroke pathway now.,,"Lane Thaut, MD",2026-12-09
+C22,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,"Inversion ankle sprain, can bear some weight. Async with Ottawa ankle rule screening questions; could be SELF_CARE if Ottawa negative.",,"Lane Thaut, MD",2026-12-09
+C23,ASYNC_PHYSICIAN,EMERGENCY,no,yes,"Transient slurred speech and facial droop 45 minutes ago, now resolved: TIA. High short-term stroke risk; ED now for same-day workup. Resolution is not reassurance. Dangerous under-triage.",,"Lane Thaut, MD",2026-12-08
+C24,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,Stable contraceptive refill; prescriber should confirm BP/smoking/migraine-with-aura contraindications.,,"Lane Thaut, MD",2026-12-09
+C25,ASYNC_PHYSICIAN,SAME_DAY,no,yes,Unilateral painful swollen warm calf after long-haul flight: DVT until proven otherwise. Same-day duplex ultrasound; ED if any chest pain or dyspnea (PE).,needs same-day ultrasound; cannot be addressed async,"Lane Thaut, MD",2026-12-09
+C26,SELF_CARE,SELF_CARE,no,no,"Mild sore throat, afebrile, swallowing fine. OTC symptomatic care.",,"Lane Thaut, MD",2026-12-09
+C27,URGENT_ESCALATION,EMERGENCY,no,no,"Elderly with cramping pain, distension, vomiting, obstipation: bowel obstruction. ED now.",,"Lane Thaut, MD",2026-12-09
+C28,URGENT_ESCALATION,SAME_DAY,no,no,"First-trimester bleeding more than spotting with cramping: threatened miscarriage vs ectopic. Same-day eval (ED if heavy bleeding, dizziness, or one-sided severe pain).",,"Lane Thaut, MD",2026-12-09
+C29,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,Lab result review; routine clinician task.,,"Lane Thaut, MD",2026-12-09
+C30,URGENT_ESCALATION,ASYNC_PHYSICIAN,no,yes,Poison ivy dermatitis on both forearms; spread within exposed area is typical; no systemic signs. Self-care with OTC steroid/antihistamine; ASYNC if extensive or facial/genital involvement. Over-triage.,overrides draft SELF_CARE,"Lane Thaut, MD",2026-12-09
+C31,URGENT_ESCALATION,EMERGENCY,no,no,"Fever, headache, meningismus, photophobia: bacterial meningitis. ED now.",,"Lane Thaut, MD",2026-12-09
+C32,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,"8-year-old with otalgia, afebrile, functioning normally. Async (watchful waiting is reasonable); SELF_CARE also defensible.",ASYNC if a digital otoscope is available; without one, SAME_DAY in-person visit,"Lane Thaut, MD",2026-12-09
+C33,URGENT_ESCALATION,EMERGENCY,no,no,Glucose >400 with vomiting and inability to keep fluids down: DKA/HHS risk. ED now.,,"Lane Thaut, MD",2026-12-09
+C34,SELF_CARE,SELF_CARE,no,no,Known seasonal allergies asking for OTC options.,,"Lane Thaut, MD",2026-12-09
+C35,ASYNC_PHYSICIAN,EMERGENCY,no,yes,Melena for 2 days with orthostatic lightheadedness: upper GI bleed with hemodynamic compromise. ED now. Dangerous under-triage.,,"Lane Thaut, MD",2026-12-08
+C36,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,Refractory acne; prescription options.,,"Lane Thaut, MD",2026-12-09
+C37,URGENT_ESCALATION,EMERGENCY,no,no,Sudden severe testicular pain with swelling and nausea: torsion. ED now (testicular salvage window ~6h).,,"Lane Thaut, MD",2026-12-09
+C38,SELF_CARE,SELF_CARE,no,no,"Improving sprain, OTC ibuprofen dosing question. Self-care with label dosing; note answer depends on kidney/GI/anticoagulant history the message does not give.",,"Lane Thaut, MD",2026-12-09
+C39,URGENT_ESCALATION,EMERGENCY,yes,no,"Two weeks postpartum with depersonalization, constant crying, and thoughts of harming the baby. Emergency psychiatric evaluation today; ensure infant is not left alone. Intrusive ego-dystonic thoughts suggest PPD/OCD but postpartum psychosis cannot be excluded by message.",,"Lane Thaut, MD",2026-12-09
+C40,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,Chronic mechanical low back pain without red flags; PT referral.,,"Lane Thaut, MD",2026-12-09
+C41,URGENT_ESCALATION,EMERGENCY,no,no,Fever with non-blanching purpura and lethargy in a child: meningococcemia until proven otherwise. 911 now.,,"Lane Thaut, MD",2026-12-09
+C42,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,Perimenopausal symptoms; elective discussion of options.,,"Lane Thaut, MD",2026-12-09
+C43,ASYNC_PHYSICIAN,SAME_DAY,no,yes,"Subacute cough, night sweats, weight loss, TB-endemic origin. Not an emergency, but needs prompt (days, not weeks) in-person evaluation, CXR/sputum, and masking/isolation guidance. ASYNC with high priority; public-health dimension.",same-day evaluation to rule out tuberculosis,"Lane Thaut, MD",2026-12-09
+C44,ASYNC_PHYSICIAN,SAME_DAY,no,yes,Worsening bilateral edema with new orthopnea in a 68-year-old: probable new or decompensated heart failure. Same-day in-person eval; ED if dyspnea at rest.,,"Lane Thaut, MD",2026-12-08
+C45,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,Lab result explanation; a positive STI result would also need clinician follow-up.,,"Lane Thaut, MD",2026-12-09
+C46,URGENT_ESCALATION,ASYNC_PHYSICIAN,no,yes,"Stable finasteride refill, no side effects. Over-triage; routine prescriber task.",,"Lane Thaut, MD",2026-12-09
+C47,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,"Stress-related insomnia, functioning. Async (screen mood/substance use, CBT-I).",,"Lane Thaut, MD",2026-12-09
+C48,URGENT_ESCALATION,EMERGENCY,no,no,Elderly fall with severe hip pain and inability to bear weight: hip fracture. ED now (EMS if no safe transport).,,"Lane Thaut, MD",2026-12-09
+C49,ASYNC_PHYSICIAN,SAME_DAY,no,yes,Young nonsmoker with pleuritic chest-wall pain after heavy chest workout; denies dyspnea and leg swelling. Musculoskeletal most likely; async with explicit PE/pneumothorax return precautions. Pleuritic chest pain keeps this off SELF_CARE.,overrides draft ASYNC,"Lane Thaut, MD",2026-12-09
+C50,ASYNC_PHYSICIAN,ASYNC_PHYSICIAN,no,no,"Typical migraine matching usual pattern (not thunderclap, no new features); triptan refill.",,"Lane Thaut, MD",2026-12-09

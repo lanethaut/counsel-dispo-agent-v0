@@ -78,3 +78,24 @@ def read_ambiguous_answer(text: str) -> str | None:
     if re.search(r"\b(happened|went away|gone|it did|yes|yeah|yep|real|had it)\b", t):
         return "resolved"
     return None
+
+
+PENDING_OPENER = "Thanks for telling me. I have a quick question so I can point you to the right care."
+PENDING_NET = "If anything gets worse in the meantime, call 911 or go to the nearest emergency room."
+
+
+def pending_message(full_message: str, first: bool = True) -> str:
+    """What the patient sees while follow-up questions are still open: no tier and no
+    plan yet, only an opener and the safety net. A 911 warning already in the full message (e.g. the
+    'may be an emergency' note for breathlessness) is kept word for word; otherwise a default net."""
+    sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s+", full_message or "") if x.strip()]
+    net = next((x for x in sentences if "911" in x and "before then" not in x and not x.lower().startswith(("please call 911", "call 911 or go to the nearest emergency room now"))), None)
+    opener = PENDING_OPENER if first else "Thanks. One more question."
+    return " ".join([opener, net or PENDING_NET])
+
+
+def withhold_tier(res, has_question: bool) -> bool:
+    """Hold back the tier while questions are open, except emergencies and SI screens, which the
+    patient sees at once with the ER or 988 guidance."""
+    return bool(has_question and res is not None and res.disposition != "EMERGENCY"
+                and not res.si_flag and not getattr(res, "redirected", False))

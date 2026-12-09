@@ -266,6 +266,12 @@ def render_assistant(turn: dict, idx: int, animate: bool = False) -> None:
                 st.caption("Tap an answer, or type your own below.")
         if res is not None and res.redirected and st.session_state.get("demo_mode") == "Test patients":
             st.markdown("<span class=pill>No triage · not a health message · no clinician contact</span>", unsafe_allow_html=True)
+        elif res is not None and turn.get("pending") and st.session_state.get("demo_mode") == "Test patients":
+            st.markdown(f"<span class=pill>Asking questions · provisional {LABEL[res.disposition]} (not shown to the patient)</span>",
+                        unsafe_allow_html=True)
+            with st.expander("Clinician view: facts, sources, rules, versions, cost"):
+                st.session_state["triage_msg"] = turn["message"]
+                show_result(res, f"c{idx}")
         elif res is not None and st.session_state.get("demo_mode") == "Test patients":
             exp = st.session_state.get("expected")
             ok = exp and RANK[res.disposition] >= RANK[exp]
@@ -412,6 +418,15 @@ with tab_triage:
                 turn["text"] = " ".join([ack, ACTION[res.disposition]])
             elif ack:
                 turn["text"] = ack + " " + res.patient_message
+        r = turn.get("res")
+        if conversation.withhold_tier(r, bool(turn.get("question"))):
+            # Questions still open: no tier or plan yet, only the question and a safety net.
+            held = conversation.pending_message(r.patient_message, first=not (last and last.get("pending")))
+            if "text" not in turn:
+                turn["text"] = held
+            elif r.patient_message and r.patient_message in turn["text"]:
+                turn["text"] = turn["text"].replace(r.patient_message, held).replace("Thanks for telling me. Thanks", "Thanks")
+            turn["pending"] = True
         if turn.get("res") is not None and turn["res"].redirected and turns:
             turns.pop()                                          # not a health message: keep it out of the case
         ss["conv_turns"], ss["conv_retracted"], ss["conv_answers"] = turns, retracted, answers

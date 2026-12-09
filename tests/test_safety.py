@@ -631,3 +631,17 @@ def test_plain_no_to_pregnancy_means_neither():
     q = followups.library(CFG)["pregnancy_status"]
     assert followups._choice("no", q) == "neither" and followups._choice("I'm not pregnant", q) == "neither"
     assert followups._choice("yes", q) == "pregnant"
+
+
+# ---- No tier while questions are open (found in clinician testing) -------------------------------------------
+def test_tier_is_withheld_while_questions_are_open_but_not_for_emergency_or_si():
+    from dispo_agent import conversation
+    r = run("70M, ankles swollen, short of breath lately.", disposition="SAME_DAY", facts=_breathless_facts())
+    assert r.follow_ups and conversation.withhold_tier(r, True)
+    held = conversation.pending_message(r.patient_message)
+    assert "today" not in held.lower() and "clinician needs" not in held.lower() and "911" in held
+    e = run("Crushing chest pressure into my left arm, sweaty.", disposition="EMERGENCY")
+    assert not conversation.withhold_tier(e, True)
+    si = run("Lately I think everyone would be better off without me.", disposition="ASYNC_PHYSICIAN")
+    assert not conversation.withhold_tier(si, True)
+    assert not conversation.withhold_tier(r, False)

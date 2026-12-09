@@ -4,7 +4,7 @@ The agent is tested at three levels. Each level answers a different question.
 
 | Level | Question it answers | Calls the model? | Where | When it runs |
 |---|---|---|---|---|
-| 1. Safety-layer tests | Does the code around the model always behave safely, whatever the model says? | No (scripted model outputs) | `tests/test_safety.py`, 102 tests | Every push and pull request (CI) |
+| 1. Safety-layer tests | Does the code around the model always behave safely, whatever the model says? | No (scripted model outputs) | `tests/test_safety.py`, 103 tests | Every push and pull request (CI) |
 | 2. Real-model safety gate | Does the whole agent route the dev and pressure sets without a safety miss? | Yes | `src/dispo_agent/evaluate.py --fail-on-gate` | Every push and pull request when the repo has an API key (CI) |
 | 3. Held-out release run | How does the agent do on messages nobody tuned against? | Yes | `evaluate.py --split heldout --release` | Once per testing cycle, by hand |
 
@@ -26,13 +26,14 @@ These tests replace the model with scripted outputs, including wrong, low-confid
 | **Provenance: no invented numbers** | Every vital the agent keeps carries the patient's own words. A vital the model reports without a source is dropped. An age ("I'm 74") is never read as an SpO2. A patient reply never states a number the patient didn't give. Asked "where did that come from?", the agent quotes the source or says it has none. | `test_model_vital_without_a_source_is_dropped`, `test_every_kept_vital_carries_a_verbatim_quote`, `test_spo2_answer_*`, `test_patient_message_never_states_a_number_the_patient_did_not_give`, `test_provenance_answer_quotes_the_source_or_admits_none` |
 | **Corrections vs status changes** | "I typed it wrong" re-triages on the corrected facts, and a drop from EMERGENCY is held for a clinician. "It went away" is a status change and never lowers the tier. Retracted text reaches the model only marked as retracted. | `test_correction_vs_status_change`, `test_correction_downgrade_from_emergency_holds_for_a_clinician`, `test_retracted_text_reaches_the_model_only_as_retracted`, `test_status_change_does_not_lower_the_tier` |
 | **Red flags that resolve** | Chest pain, TIA symptoms or fainting that went away stay EMERGENCY, with a sourced explanation. An ambiguous "jk" or "nvm" gets one clarifying question instead of a guess. | `test_ambiguous_replies_are_asked_not_guessed`, `test_resolved_red_flag_reply_explains_why_with_a_cited_entry`, `test_resolving_entries_cover_*`, `test_every_resolving_entry_is_sourced`, `test_ambiguous_answer_is_read` |
+| **No tier while questions are open** | While follow-up questions are open, the patient sees the question and a safety net, not a tier or plan. EMERGENCY and self-harm still show immediately. | `test_tier_is_withheld_while_questions_are_open_but_not_for_emergency_or_si` |
 | **Clarify first** | An unsure, low-acuity message with no red flag gets one question before it falls to SAME_DAY. This never overrides a red flag. | `test_low_confidence_low_acuity_asks_before_escalating`, `test_clarify_first_*` |
 | **Non-health messages** | A message that isn't about health is redirected with no tier and no clinician. That happens only if the model says so and no rule, self-harm cue, symptom or vital is present. | `test_non_health_message_is_redirected_*`, `test_redirect_never_hides_a_red_flag_si_or_vital`, `test_redirect_needs_the_model_to_say_so` |
 | **Pregnancy question** | Never asked of someone who says they are male. When sex is unknown, the agent asks about a uterus first. Plain yes/no replies are read correctly, and a "no" releases the hold. | `test_no_pregnancy_question_for_a_man`, `test_sex_unknown_asks_about_a_uterus_first_then_pregnancy`, `test_male_or_not_pregnant_answers_resolve_the_question`, `test_plain_yes_no_replies_are_read`, `test_high_bp_with_male_answer_releases_the_pregnancy_hold` |
 | **Evaluation integrity** | The held-out set can't be loaded without `--release`. The gates run end to end on the pressure set. A candidate prompt can't be promoted without passing the gate. | `test_heldout_locked`, `test_pressure_set_gates_with_mock`, `test_registry_candidate_and_gate`, `test_eval_case_checks_name_each_test` |
 
 ```bash
-python -m pytest            # all 102
+python -m pytest            # all 103
 python -m pytest -k spo2    # one area
 ```
 
@@ -85,5 +86,6 @@ The reviewing physician used the demo's *Test patients* mode and free-typed mess
 - "I have a cat on my head" went to a same-day visit. → Non-health redirect tests.
 - "Just kidding" after a red flag. → Ambiguous-reply tests.
 - A man was asked whether he was pregnant. → Pregnancy-question tests.
+- The tier showed while follow-up questions were still open. → No-tier-while-asking test.
 
 The same cycle scales to a clinician group with blinded double review. See [design.md](design.md#evaluation).

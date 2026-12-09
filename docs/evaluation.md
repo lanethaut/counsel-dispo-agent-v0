@@ -44,7 +44,7 @@ Claude Haiku 5.5, prompt `triage-v1`, one run per message, 2026-12-09. Per-case 
 | Cost per message | $0.0007 | $0.0007 | $0.0009 |
 | Latency p50 / p95 | 4.4 s / 8.7 s | 5.0 s / 8.0 s | 7.5 s / 11.9 s |
 
-**All three gates pass on every set.** The whole evaluation (68 messages) cost about 5 cents.
+**All three gates pass on every set.** After C19's reference moved to SAME_DAY and the vertigo rule was added, CI reran dev and pressure on the final code. Dev was 20 of 21 (C19 now SAME_DAY and correct; C04 over), pressure was 16 of 18, and the gates passed. The per-case tables below are from the earlier run, where C19's reference was ASYNC. The whole evaluation (68 messages) cost about 5 cents.
 
 ### Every miss, explained
 

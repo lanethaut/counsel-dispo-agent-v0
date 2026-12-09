@@ -423,14 +423,21 @@ with tab_triage:
             elif ack:
                 turn["text"] = ack + " " + res.patient_message
         r = turn.get("res")
+        net_shown = any(t["role"] == "assistant" and conversation.NET_RE.search(t.get("text") or (t["res"].patient_message if t.get("res") else ""))
+                        for t in ss["chat"][:-1])
         if conversation.withhold_tier(r, bool(turn.get("question"))):
             # Questions still open: no tier or plan yet, only the question and a safety net.
-            held = conversation.pending_message(r.patient_message, first=not (last and last.get("pending")))
+            held = conversation.pending_message(r.patient_message, first=not (last and last.get("pending")),
+                                                include_net=not net_shown or conversation.new_alarm(r, last_res))
             if "text" not in turn:
                 turn["text"] = held
             elif r.patient_message and r.patient_message in turn["text"]:
                 turn["text"] = turn["text"].replace(r.patient_message, held).replace("Thanks for telling me. Thanks", "Thanks")
             turn["pending"] = True
+        elif (r is not None and net_shown and r.disposition != "EMERGENCY" and not r.si_flag
+              and not conversation.new_alarm(r, last_res)):
+            # The 911/ER safety net is said once per conversation, unless a new red flag comes up.
+            turn["text"] = conversation.drop_repeat_net(turn.get("text", r.patient_message))
         if turn.get("res") is not None and turn["res"].redirected and turns:
             turns.pop()                                          # not a health message: keep it out of the case
         ss["conv_turns"], ss["conv_retracted"], ss["conv_answers"] = turns, retracted, answers

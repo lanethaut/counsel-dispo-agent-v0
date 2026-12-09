@@ -322,7 +322,7 @@ class Agent:
                 reasons.append("model's patient message stated a number the patient did not give; template used")
             msg = compose_message(final, hits, self.cfg, model_msg,
                                   use_model=bool(model and not raised and not error and not dropped and grounded))
-        fu = followups.select(self.cfg, final, hits, gaps, inp.answers, facts)
+        fu = followups.select(self.cfg, final, hits, gaps, inp.answers, facts, patient_text(inp))
         questions = [q["question"] for q in fu]
         if answer_notes:
             reasons.append("re-triaged with follow-up answers: " + "; ".join(answer_notes))

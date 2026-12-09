@@ -667,3 +667,50 @@ def test_bundled_model_question_is_split_and_the_tier_is_held():
     assert conversation.withhold_tier(r, True)
     held = conversation.pending_message(r.patient_message)
     assert "today" not in held.lower() and "clinician needs" not in held.lower()
+
+
+# ---- Pediatric questions only for children (found in clinician testing: an adult was asked about wet diapers) ----
+def _gap(gap_type, age=None):
+    f = empty_facts()
+    f["age_years"] = age
+    f["missing_critical_info"] = [{"fact": "hydration", "why": "dehydration", "gap_type": gap_type, "question": ""}]
+    return f
+
+
+def test_adult_with_nausea_is_never_asked_a_pediatric_question():
+    r = run("I'm 45 and have had nausea and some vomiting since yesterday.", disposition="ASYNC_PHYSICIAN",
+            facts=_gap("child_hydration", age=45))
+    assert not any("diaper" in q["question"].lower() or "your child" in q["question"].lower() for q in r.follow_ups)
+    r2 = run("I've had nausea and vomiting since yesterday.", disposition="ASYNC_PHYSICIAN", facts=_gap("child_hydration"))
+    assert not any("child" in q["question"].lower() for q in r2.follow_ups)
+
+
+def test_child_with_vomiting_gets_the_hydration_questions_one_at_a_time():
+    r = run("My 2 year old son has been vomiting since last night.", disposition="ASYNC_PHYSICIAN",
+            facts=_gap("child_hydration", age=2))
+    qs = [q["question"] for q in r.follow_ups]
+    assert qs[:2] == ["How many wet diapers (or times peeing) has your child had in the last 24 hours?",
+                      "Is your child drinking fluids?"]
+
+
+def test_library_questions_ask_one_thing_each():
+    from dispo_agent import followups
+    for q in followups.library(CFG).values():
+        text = q["question"]
+        assert text.count("?") <= 1, q["id"]
+        assert not re.search(r",\s+and\s+(is|are|do|does|has|have|how)\b", text, re.I), q["id"]
+
+
+# ---- Safety net once per conversation (found in clinician testing) --------------------------------------------
+def test_safety_net_is_said_once_unless_a_new_red_flag_appears():
+    from dispo_agent import conversation
+    r = run("70M, ankles swollen, short of breath lately.", disposition="SAME_DAY", facts=_breathless_facts())
+    assert "911" in conversation.pending_message(r.patient_message)
+    assert "911" not in conversation.pending_message(r.patient_message, first=False, include_net=False)
+    later = conversation.drop_repeat_net("A clinician needs to talk with you today. If you get worse before then, "
+                                         "call 911 or go to the nearest emergency room.")
+    assert "911" not in later and "clinician needs to talk" in later
+    assert "911" in conversation.drop_repeat_net("Please call 911 or go to the nearest emergency room now.")
+    assert not conversation.new_alarm(r, r)
+    e = run("Crushing chest pressure into my left arm, sweaty.", disposition="EMERGENCY")
+    assert conversation.new_alarm(e, r)

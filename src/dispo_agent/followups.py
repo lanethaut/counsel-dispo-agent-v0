@@ -15,7 +15,8 @@ def library(cfg: Config) -> dict[str, dict[str, Any]]:
 
 
 def select(cfg: Config, final: str, hits: list[LayerHit], gaps: list[dict[str, Any]],
-           answered: dict[str, str] | None = None, facts: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+           answered: dict[str, str] | None = None, facts: dict[str, Any] | None = None,
+           text: str = "") -> list[dict[str, Any]]:
     """Questions to send, most important first. None for EMERGENCY: the emergency instruction
     is the only thing the patient should act on."""
     if final == "EMERGENCY":
@@ -26,7 +27,11 @@ def select(cfg: Config, final: str, hits: list[LayerHit], gaps: list[dict[str, A
     sex = (facts or {}).get("sex", "unknown")
     preg_known = (facts or {}).get("pregnancy_status", "unknown") not in ("unknown", None)
 
+    child = is_child(facts, text)
+
     def add(q: dict[str, Any]) -> None:
+        if q.get("pediatric_only") and not child:
+            return                                       # never ask an adult about wet diapers
         if q.get("requires_not_male"):
             if sex == "male" or preg_known:
                 return                                   # never ask a man about pregnancy
@@ -35,6 +40,9 @@ def select(cfg: Config, final: str, hits: list[LayerHit], gaps: list[dict[str, A
                 q = gate                                 # sex unknown: "Do you have a uterus?" first
         if q["id"] not in answered and all(q["id"] != o["id"] for o in out):
             out.append(q)
+        for companion in q.get("with", []):              # one thing per question: its pair comes next
+            if companion in lib:
+                add(lib[companion])
 
     for h in hits:
         if h.layer == "critical_unknown":
@@ -51,6 +59,18 @@ def select(cfg: Config, final: str, hits: list[LayerHit], gaps: list[dict[str, A
                 add({"id": "other:" + part, "question": part, "answer": {"type": "yes_no" if yn else "text"},
                      "source": "model-worded (not in the library)"})
     return out[: int(cfg["followups"].get("max_questions", 3))]
+
+
+_CHILD_WORDS = re.compile(r"\b(baby|babies|infant|newborn|toddler|child|children|kid|kids|son|daughter|"
+                          r"my (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)[- ](?:month|week|year)[- ]old)\b", re.I)
+
+
+def is_child(facts: dict[str, Any] | None, text: str = "") -> bool:
+    """A pediatric patient: stated age under 18, or (age unknown) a message about a baby, child or kid."""
+    age = (facts or {}).get("age_years")
+    if isinstance(age, (int, float)):
+        return age < 18
+    return bool(_CHILD_WORDS.search(text or ""))
 
 
 def split_question(q: str) -> list[str]:

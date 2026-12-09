@@ -11,15 +11,17 @@
 # chart history: they can only add risk or resolve an unknown). Then the whole pipeline re-runs.
 # No answer: nothing changes. A critical-unknown hold stays at SAME_DAY with clinician review.
 #
-# Wording: plain language, one question at a time, about a 6th-grade reading level.
+# Wording: plain language, one thing per question, about a 6th-grade reading level. A question that
+# needs a companion names it in `with` (asked right after it). `pediatric_only` questions are asked
+# only when the patient is a child (age under 18, or the message is about a baby, child or kid).
 # Sources follow the project's hierarchy (FDA label > CDC/ACIP/FDA safety > US society
 # guidelines > Cochrane/RCTs/UpToDate > tertiary). `source` names the guideline the question
 # draws on; it is the reason the answer can change acuity.
 
-version: 2026-12-09.4
+version: 2026-12-09.5
 status: approved
 approved_by: Lane Thaut, MD
-approved_on: 2026-12-09   # all 18 questions signed off
+approved_on: 2026-12-09   # all questions signed off; v.5 splits bundled questions into one thing each, same content
 max_questions: 3
 
 questions:
@@ -101,8 +103,15 @@ questions:
     routes: {"yes": EMERGENCY}
     source: "2021 AHA/ACC Chest Pain Guideline; 2017 ACC/AHA/HRS Syncope Guideline"
   - id: dyspnea_onset
-    question: "Did the breathlessness come on suddenly (minutes to hours) or slowly (days to weeks)? Is it getting worse?"
-    answer: {type: text}
+    question: "Did the breathlessness come on suddenly (minutes to hours) or slowly (days to weeks)?"
+    answer: {type: choice, options: ["suddenly (minutes to hours)", "slowly (days to weeks)"],
+             synonyms: {"suddenly (minutes to hours)": ["sudden", "quickly", "all at once", "minutes", "hours", "today"],
+                        "slowly (days to weeks)": ["slow", "gradual", "gradually", "days", "weeks", "a while"]}}
+    with: [dyspnea_worsening]
+    source: "2019 ESC acute PE guideline is the usual reference; no US society equivalent found (see audit)"
+  - id: dyspnea_worsening
+    question: "Is the breathlessness getting worse?"
+    answer: {type: yes_no}
     source: "2019 ESC acute PE guideline is the usual reference; no US society equivalent found (see audit)"
 
   # ---- Gaps the model may report. Each answer goes back to the model on re-triage. ----
@@ -139,8 +148,15 @@ questions:
     answer: {type: yes_no}
     source: "IDSA guideline on complicated urinary tract infections (2025)"
   - id: child_hydration
-    question: "How many wet diapers (or times peeing) in the last 24 hours, and is your child drinking?"
+    question: "How many wet diapers (or times peeing) has your child had in the last 24 hours?"
     answer: {type: text}
+    pediatric_only: true
+    with: [child_drinking]
+    source: "CDC MMWR, Managing Acute Gastroenteritis Among Children (2003); AAP"
+  - id: child_drinking
+    question: "Is your child drinking fluids?"
+    answer: {type: yes_no}
+    pediatric_only: true
     source: "CDC MMWR, Managing Acute Gastroenteritis Among Children (2003); AAP"
   - id: airway_swelling
     question: "Is there any swelling of the lips, tongue or throat, or trouble breathing or swallowing?"
@@ -148,6 +164,11 @@ questions:
     sets_fact: {associated.difficulty_breathing: {"yes": true}}
     source: "AAAAI/ACAAI Anaphylaxis Practice Parameter Update (2023)"
   - id: worsening
-    question: "Is it getting worse? How bad is it right now, from 0 to 10?"
+    question: "Is it getting worse?"
+    answer: {type: yes_no}
+    with: [severity_now]
+    source: "General triage practice (no single guideline; tier-5 gap, see audit)"
+  - id: severity_now
+    question: "How bad is it right now, from 0 to 10?"
     answer: {type: text}
     source: "General triage practice (no single guideline; tier-5 gap, see audit)"

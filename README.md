@@ -41,7 +41,7 @@ cp .env.example .env                   # set ANTHROPIC_API_KEY; without it the a
 set -a; source .env; set +a
 
 streamlit run app/streamlit_app.py     # the demo
-python -m pytest                       # 104 safety-layer tests, no API calls
+python -m pytest                       # 108 safety-layer tests, no API calls
 ruff check src app tests
 
 PYTHONPATH=src python -m dispo_agent.evaluate --split dev --model haiku
@@ -81,7 +81,7 @@ Every clinical value in `config/` cites its source, in the order FDA label, CDC/
 
 ## Testing and CI
 
-Three levels, detailed in [docs/testing.md](docs/testing.md): 104 offline safety-layer tests, a real-model safety gate on the dev and pressure sets, and a once-per-cycle held-out release run.
+Three levels, detailed in [docs/testing.md](docs/testing.md): 108 offline safety-layer tests, a real-model safety gate on the dev and pressure sets, and a once-per-cycle held-out release run.
 
 
 Every push and pull request runs lint and the tests. When the repository has an `ANTHROPIC_API_KEY` secret, a second job runs the real model on the dev and pressure sets and fails the build on any emergency miss, self-harm miss or unfixed original under-triage. Candidate prompts are scored alongside but never gate. The held-out set runs only from a manual dispatch with `release` checked.

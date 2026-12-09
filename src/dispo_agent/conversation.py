@@ -84,14 +84,34 @@ PENDING_OPENER = "Thanks for telling me. I have a quick question so I can point 
 PENDING_NET = "If anything gets worse in the meantime, call 911 or go to the nearest emergency room."
 
 
-def pending_message(full_message: str, first: bool = True) -> str:
+NET_RE = re.compile(r"\b911\b|emergency room|\bER\b", re.I)
+_ALARM_LAYERS = ("red_flag", "vital", "si_screen", "follow_up")
+
+
+def new_alarm(res, prior) -> bool:
+    """A red flag, vital or alarming answer that the previous reply did not have."""
+    def ids(r):
+        return {(h.layer, h.rule_id) for h in (getattr(r, "hits", None) or []) if h.layer in _ALARM_LAYERS
+                and h.floor in ("EMERGENCY", "SAME_DAY")}
+    return bool(ids(res) - ids(prior)) if res is not None else False
+
+
+def drop_repeat_net(text: str) -> str:
+    """Safety net once per conversation: later replies drop the conditional 911/ER
+    reminder ("If you get worse… call 911"). An instruction to go now is never dropped."""
+    sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s+", text or "") if x.strip()]
+    kept = [x for x in sentences if not (NET_RE.search(x) and re.match(r"(if|and if|in an emergency)\b", x, re.I))]
+    return " ".join(kept) if kept else text
+
+
+def pending_message(full_message: str, first: bool = True, include_net: bool = True) -> str:
     """What the patient sees while follow-up questions are still open: no tier and no
     plan yet, only an opener and the safety net. A 911 warning already in the full message (e.g. the
     'may be an emergency' note for breathlessness) is kept word for word; otherwise a default net."""
     sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s+", full_message or "") if x.strip()]
     net = next((x for x in sentences if "911" in x and "before then" not in x and not x.lower().startswith(("please call 911", "call 911 or go to the nearest emergency room now"))), None)
     opener = PENDING_OPENER if first else "Thanks. One more question."
-    return " ".join([opener, net or PENDING_NET])
+    return " ".join([opener, net or PENDING_NET]) if include_net else opener
 
 
 def withhold_tier(res, has_question: bool) -> bool:

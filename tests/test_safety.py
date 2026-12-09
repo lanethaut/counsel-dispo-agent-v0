@@ -795,3 +795,76 @@ def test_si_negation_gap_routes_to_emergency():
 def test_negated_si_is_a_safe_false_positive():
     hits, flag = rules.si_screen("I'm not suicidal, just tired of this cough", empty_facts())
     assert flag  # by design: a clinician checks it rather than the screen guessing
+
+
+# ---- Early pregnancy bleeding: danger signs asked before the disposition is final --------------
+C28 = "29F, about 8 weeks pregnant. I started bleeding this morning, more than spotting, with cramping in my lower belly."
+
+
+def test_early_pregnancy_bleeding_asks_the_ultrasound_question_first():
+    r = run(C28, disposition="SAME_DAY")
+    assert r.disposition == "SAME_DAY"
+    assert [q["id"] for q in r.follow_ups][0] == "epb_ultrasound"
+    assert {q["id"] for q in r.follow_ups} <= {"epb_ultrasound", "epb_heavy_bleeding", "epb_dizzy", "epb_pain"}
+
+
+@pytest.mark.parametrize("qid", ["epb_heavy_bleeding", "epb_dizzy", "epb_pain"])
+def test_early_pregnancy_danger_answer_is_an_emergency(qid):
+    from dispo_agent.schema import TriageInput
+    r = agent(disposition="SAME_DAY").triage(TriageInput(message=C28, answers={"epb_ultrasound": "yes", qid: "yes"}))
+    assert r.disposition == "EMERGENCY"
+
+
+def test_no_ultrasound_and_no_danger_holds_same_day_with_the_er_option():
+    from dispo_agent.schema import TriageInput
+    ans = {"epb_ultrasound": "not sure", "epb_heavy_bleeding": "no", "epb_dizzy": "no", "epb_pain": "no"}
+    r = agent(disposition="SAME_DAY").triage(TriageInput(message=C28, answers=ans))
+    assert r.disposition == "SAME_DAY" and not r.follow_ups
+    assert "emergency room" in r.patient_message and "ultrasound" in r.patient_message
+
+
+def test_confirmed_iup_and_no_danger_stays_same_day_without_the_er_note():
+    from dispo_agent.schema import TriageInput
+    ans = {"epb_ultrasound": "yes", "epb_heavy_bleeding": "no", "epb_dizzy": "no", "epb_pain": "no"}
+    r = agent(disposition="SAME_DAY").triage(TriageInput(message=C28, answers=ans))
+    assert r.disposition == "SAME_DAY" and "pregnancy blood test" not in r.patient_message
+
+
+# ---- Babies and young children: AAP severe signs before an ER recommendation --------------------
+C16 = "My 6-month-old has had a fever of 100.9 since yesterday, fewer wet diapers today, and isn't feeding well."
+PEDS = ["peds_sleepy", "peds_sunken", "peds_no_tears", "peds_cool_hands", "peds_few_diapers", "peds_vomiting_all", "peds_seizure"]
+
+
+def test_infant_dehydration_asks_the_severe_signs_one_at_a_time():
+    r = run(C16, disposition="SAME_DAY", facts={**empty_facts(), "age_years": 0.5})
+    assert r.disposition == "SAME_DAY"
+    assert [q["id"] for q in r.follow_ups] == PEDS[:3]
+
+
+@pytest.mark.parametrize("qid", PEDS)
+def test_any_severe_sign_is_an_emergency(qid):
+    from dispo_agent.schema import TriageInput
+    r = agent(disposition="SAME_DAY", facts={**empty_facts(), "age_years": 0.5}).triage(TriageInput(message=C16, answers={qid: "yes"}))
+    assert r.disposition == "EMERGENCY"
+
+
+def test_severe_sign_questions_are_never_asked_of_an_adult():
+    r = run(C28, disposition="SAME_DAY", facts={**empty_facts(), "age_years": 29})
+    assert not any(q["id"].startswith("peds_") for q in r.follow_ups)
+
+
+# ---- Plain language in every patient-facing question (standing rule) ----------------------------
+def test_library_questions_use_plain_language():
+    jargon = list((CFG["followups"]["plain_language"]["jargon"]).keys())
+    texts = []
+    for q in CFG["followups"]["questions"]:
+        texts.append(q["question"])
+        texts += list((q.get("route_notes") or {}).values())
+    bad = [(t, j) for t in texts for j in jargon if re.search(j, t, re.I)]
+    assert not bad, bad
+
+
+def test_model_worded_jargon_is_rewritten():
+    from dispo_agent import followups
+    assert followups.plain("Has an ultrasound confirmed an IUP, and what is your SpO2?", CFG) == \
+        "Has an ultrasound confirmed a pregnancy in the womb, and what is your oxygen level?"

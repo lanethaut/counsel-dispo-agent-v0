@@ -49,12 +49,18 @@ def select(cfg: Config, final: str, hits: list[LayerHit], gaps: list[dict[str, A
             bundle = [q for q in lib.values() if h.rule_id in (q.get("critical_unknown"), q.get("asks_with"))]
             for q in sorted(bundle, key=lambda q: q.get("order", 0)):
                 add(q)
+    # Sets tied to a rule or vital that holds the case at SAME_DAY (`after_rule`): danger signs
+    # asked one at a time before the disposition is final. A danger answer routes to EMERGENCY.
+    fired = {h.rule_id for h in hits}
+    tied = [q for q in lib.values() if fired & set(q.get("after_rule") or [])]
+    for q in sorted(tied, key=lambda q: q.get("order", 0)):
+        add(q)
     for g in gaps:
         gid = g.get("gap_type", "other")
         if gid in lib:
             add(lib[gid])
         elif g.get("question"):
-            for part in split_question(g["question"]):
+            for part in split_question(plain(g["question"], cfg)):
                 yn = bool(re.match(r"(do|does|did|is|are|was|were|have|has|had|can|could|any)\b", part, re.I))
                 add({"id": "other:" + part, "question": part, "answer": {"type": "yes_no" if yn else "text"},
                      "source": "model-worded (not in the library)"})
@@ -71,6 +77,13 @@ def is_child(facts: dict[str, Any] | None, text: str = "") -> bool:
     if isinstance(age, (int, float)):
         return age < 18
     return bool(_CHILD_WORDS.search(text or ""))
+
+
+def plain(text: str, cfg: Config) -> str:
+    """Rewrite medical jargon in a model-worded question into everyday words (plain_language)."""
+    for pat, words in ((cfg["followups"].get("plain_language") or {}).get("jargon") or {}).items():
+        text = re.sub(pat, words, text, flags=re.I)
+    return text
 
 
 def split_question(q: str) -> list[str]:
@@ -248,6 +261,21 @@ def route_hits(answers: dict[str, str], cfg: Config) -> list[LayerHit]:
         if floor:
             hits.append(LayerHit("follow_up", qid, floor, "patient answer", str(raw)))
     return hits
+
+
+def route_notes(answers: dict[str, str], cfg: Config) -> list[str]:
+    """Patient-facing notes attached to an answer (`route_notes`), e.g. no ultrasound yet -> where
+    to go if one isn't available today."""
+    lib, out = library(cfg), []
+    for qid, raw in (answers or {}).items():
+        q = lib.get(qid)
+        if not q or not q.get("route_notes") or not raw:
+            continue
+        key = _choice(raw, q) if q["answer"]["type"] == "choice" else _yes_no(raw)
+        note = q["route_notes"].get(key) if key else None
+        if note and note not in out:
+            out.append(note)
+    return out
 
 
 def red_flag_term(question: str, cfg: Config) -> str | None:

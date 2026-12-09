@@ -18,11 +18,41 @@
 # guidelines > Cochrane/RCTs/UpToDate > tertiary). `source` names the guideline the question
 # draws on; it is the reason the answer can change acuity.
 
-version: 2026-12-09.6
+version: 2026-12-09.7   # .7: early-pregnancy bleeding and pediatric severe-sign sets; plain-language pass
 status: approved
 approved_by: Lane Thaut, DO
 approved_on: 2026-12-09   # all questions signed off; v.5 splits bundled questions into one thing each, same content
 max_questions: 3
+
+# Plain language (standing rule): every patient-facing question uses everyday words. Library
+# questions are written that way and a test checks them against `jargon`. Questions the model
+# words itself are rewritten with this glossary before they are sent.
+plain_language:
+  jargon:
+    "\\bSpO2\\b|\\bO2 sat\\w*|oxygen saturation": "oxygen level"
+    "pulse ox\\b": "finger oxygen clip"
+    "\\b(an? |the )?(IUP|intrauterine pregnancy)\\b": "a pregnancy in the womb"
+    "\\bhCG\\b|beta[- ]?hCG|quantitative hcg": "pregnancy blood test"
+    "\\bdyspnea\\b|\\bSOB\\b": "shortness of breath"
+    "\\borthopnea\\b": "trouble breathing when lying flat"
+    "\\bPND\\b|paroxysmal nocturnal dyspnea": "waking up at night short of breath"
+    "\\bsyncope\\b|syncopal episode": "fainting"
+    "\\bpresyncope\\b": "nearly fainting"
+    "\\bedema\\b": "swelling"
+    "\\bmelena\\b": "black, tarry stool"
+    "\\bhematochezia\\b": "blood in your stool"
+    "\\bhematemesis\\b": "vomiting blood"
+    "\\bemesis\\b": "vomiting"
+    "\\bfebrile\\b": "running a fever"
+    "\\bafebrile\\b": "without a fever"
+    "\\banticoagula\\w*": "blood thinner"
+    "\\btachycardi\\w*": "a fast heartbeat"
+    "\\bhypotensi\\w*": "low blood pressure"
+    "\\bhypertensi\\w*": "high blood pressure"
+    "\\bdysuria\\b": "pain when you pee"
+    "\\burinary output\\b": "how much you pee"
+    "\\bPO intake\\b|oral intake": "eating and drinking"
+    "\\bfontanel+e?\\b": "soft spot on the baby's head"
 
 # A "yes" to a red-flag question goes straight to EMERGENCY (found in clinician testing: a patient answered "yes" to
 # "severe headache, vision changes, upper belly pain…?" and was asked another question instead of
@@ -49,7 +79,7 @@ questions:
   # Inclusive gate: never ask someone who says they are male about pregnancy; when sex
   # is unknown, ask about a uterus first and ask about pregnancy only if the answer is yes.
   - id: has_uterus
-    question: "Do you have a uterus?"
+    question: "Do you have a womb (uterus)?"
     answer: {type: yes_no}
     sets_fact: {pregnancy_status: {"no": not_applicable}}
     gates: pregnancy_status
@@ -86,7 +116,7 @@ questions:
     critical_unknown: immunosuppression_unknown_fever
     source: "ASCO/IDSA Outpatient Management of Fever and Neutropenia in Adults Treated for Malignancy (2018); CDC/ACIP General Best Practice Guidelines, altered immunocompetence"
   - id: spo2
-    question: "If you have a pulse oximeter, what is your oxygen reading right now? If you don't have one, say none."
+    question: "If you have a finger clip that checks your oxygen level (a pulse oximeter), what number does it show right now? If you don't have one, say none."
     answer: {type: number, unit: "%", min: 50, max: 100, none_ok: true}
     sets_fact: {vitals.spo2: number}
     critical_unknown: spo2_unknown_breathlessness
@@ -118,21 +148,117 @@ questions:
   - id: dyspnea_red_flags
     asks_with: spo2_unknown_breathlessness
     order: 3
-    question: "Along with the breathlessness, do you have chest pain or pressure, or have you fainted or nearly fainted?"
+    question: "Along with the trouble breathing, do you have chest pain or pressure, or have you fainted or nearly fainted?"
     answer: {type: yes_no}
     routes: {"yes": EMERGENCY}
     source: "2021 AHA/ACC Chest Pain Guideline; 2017 ACC/AHA/HRS Syncope Guideline"
   - id: dyspnea_onset
-    question: "Did the breathlessness come on suddenly (minutes to hours) or slowly (days to weeks)?"
+    question: "Did the trouble breathing start suddenly (minutes to hours) or slowly (days to weeks)?"
     answer: {type: choice, options: ["suddenly (minutes to hours)", "slowly (days to weeks)"],
              synonyms: {"suddenly (minutes to hours)": ["sudden", "quickly", "all at once", "minutes", "hours", "today"],
                         "slowly (days to weeks)": ["slow", "gradual", "gradually", "days", "weeks", "a while"]}}
     with: [dyspnea_worsening]
     source: "2019 ESC acute PE guideline is the usual reference; no US society equivalent found (see audit)"
   - id: dyspnea_worsening
-    question: "Is the breathlessness getting worse?"
+    question: "Is your breathing getting worse?"
     answer: {type: yes_no}
     source: "2019 ESC acute PE guideline is the usual reference; no US society equivalent found (see audit)"
+
+  # ---- Asked after a red-flag rule or vital holds a case at SAME_DAY (`after_rule`). One at a
+  # time, in `order`. A danger answer routes to EMERGENCY; nothing here can lower the tier.
+  # Early pregnancy bleeding (early_pregnancy_bleeding rule floors at SAME_DAY):
+  - id: epb_ultrasound
+    after_rule: [early_pregnancy_bleeding]
+    order: 1
+    question: "Has an ultrasound already shown that this pregnancy is in your womb?"
+    answer:
+      type: choice
+      options: ["yes", "no", "not sure or no ultrasound yet"]
+      synonyms: {"yes": ["yeah", "yep", "it did", "confirmed", "in the womb", "in my uterus"], "no": ["nope", "nah", "it didn't"], "not sure or no ultrasound yet": ["don't know", "dont know", "unsure", "not yet", "haven't had one", "no ultrasound"]}
+    routes: {"no": SAME_DAY, "not sure or no ultrasound yet": SAME_DAY}
+    route_notes:
+      "no": "Since an ultrasound hasn't shown where the pregnancy is, you need one today. If you can't get an ultrasound and a pregnancy blood test today, please go to the emergency room."
+      "not sure or no ultrasound yet": "Since an ultrasound hasn't shown where the pregnancy is, you need one today. If you can't get an ultrasound and a pregnancy blood test today, please go to the emergency room."
+    source: "ACEP Clinical Policy: Early Pregnancy (Ann Emerg Med 2017): ectopic pregnancy is not excluded until an intrauterine pregnancy is seen on ultrasound; ACOG Practice Bulletin 193, Tubal Ectopic Pregnancy (2018)"
+  - id: epb_heavy_bleeding
+    after_rule: [early_pregnancy_bleeding]
+    order: 2
+    question: "Are you soaking through a pad in an hour or less?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "ACOG Practice Bulletin 200, Early Pregnancy Loss (2018); ACEP Clinical Policy: Early Pregnancy (2017)"
+  - id: epb_dizzy
+    after_rule: [early_pregnancy_bleeding]
+    order: 3
+    question: "Do you feel dizzy or faint, or have you passed out?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "ACOG Practice Bulletin 193, Tubal Ectopic Pregnancy (2018): signs of rupture and blood loss"
+  - id: epb_pain
+    after_rule: [early_pregnancy_bleeding]
+    order: 4
+    question: "Do you have bad pain on one side of your belly, or pain in your shoulder?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "ACOG Practice Bulletin 193, Tubal Ectopic Pregnancy (2018): one-sided pain and shoulder-tip pain"
+
+  # Babies and young children held at SAME_DAY for dehydration or fever: AAP severe signs.
+  - id: peds_sleepy
+    after_rule: [infant_dehydration, peds_fever_high, age_unknown_child_fever]
+    pediatric_only: true
+    order: 1
+    question: "Is your child very sleepy or hard to wake up?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "AAP HealthyChildren.org, Fever and Your Baby; AAP HealthyChildren.org, Dehydration"
+  - id: peds_sunken
+    after_rule: [infant_dehydration, peds_fever_high, age_unknown_child_fever]
+    pediatric_only: true
+    order: 2
+    question: "Do your child's eyes look sunken, or does the soft spot on a baby's head look sunken?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "AAP HealthyChildren.org, Dehydration"
+  - id: peds_no_tears
+    after_rule: [infant_dehydration, peds_fever_high, age_unknown_child_fever]
+    pediatric_only: true
+    order: 3
+    question: "Does your child cry without tears?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "AAP HealthyChildren.org, Dehydration"
+  - id: peds_cool_hands
+    after_rule: [infant_dehydration, peds_fever_high, age_unknown_child_fever]
+    pediatric_only: true
+    order: 4
+    question: "Are your child's hands and feet cold, or is their skin blotchy?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "AAP HealthyChildren.org, Dehydration"
+  - id: peds_few_diapers
+    after_rule: [infant_dehydration, peds_fever_high, age_unknown_child_fever]
+    pediatric_only: true
+    order: 5
+    question: "Has your child had only 1 or 2 wet diapers today, or none in the last 6 to 8 hours?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "AAP HealthyChildren.org, Dehydration"
+  - id: peds_vomiting_all
+    after_rule: [infant_dehydration, peds_fever_high, age_unknown_child_fever]
+    pediatric_only: true
+    order: 6
+    question: "Is your child throwing up everything they drink?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "AAP HealthyChildren.org, Dehydration"
+  - id: peds_seizure
+    after_rule: [infant_dehydration, peds_fever_high, age_unknown_child_fever]
+    pediatric_only: true
+    order: 7
+    question: "Has your child had a seizure (shaking or stiffening they couldn't stop)?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "AAP HealthyChildren.org, Fever and Your Baby; AAP Clinical Practice Guideline, Febrile Seizures (2011)"
 
   # ---- Gaps the model may report. Each answer goes back to the model on re-triage. ----
   - id: breathing_at_rest
@@ -158,7 +284,7 @@ questions:
     routes: {"yes": EMERGENCY}
     source: "2026 AHA/ASA Guideline for the Early Management of Patients With Acute Ischemic Stroke"
   - id: temperature
-    question: "What is the highest temperature you measured, and when?"
+    question: "What is the highest temperature you have measured?"
     answer: {type: temperature}
     sets_fact: {vitals.temp_f: number}
     source: "AAP febrile infant guideline (2021); ASCO/IDSA fever and neutropenia (2018)"

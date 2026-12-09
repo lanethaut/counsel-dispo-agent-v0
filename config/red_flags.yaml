@@ -236,8 +236,8 @@ rules:
     status: approved
     approved_on: 2026-12-09
     description: Infant or toddler with fewer wet diapers or refusing feeds
-    source: "CDC MMWR 2003, Managing Acute Gastroenteritis Among Children; AAP"
-    source_tier: 2   # backed; source is old (2003)
+    source: "CDC MMWR 2003, Managing Acute Gastroenteritis Among Children; AAP HealthyChildren.org, Dehydration; AAP HealthyChildren.org, Fever and Your Baby"
+    source_tier: 2   # backed; CDC source is old (2003), AAP pages are current patient guidance
     all_of:
       infant: ["\\b(baby|infant|newborn)\\b", "\\d+[- ](week|month)[- ]old"]
       sign: ["fewer wet diapers|no wet diapers?|not (many )?wet diapers|less wet diapers", "(not|won'?t|isn'?t|refus\\w*) (\\w+ ){0,3}(feed\\w*|eat\\w*|nurs\\w*|drink\\w*|take (a |the )?bottle)", "not interested in (feeding|eating|nursing)"]

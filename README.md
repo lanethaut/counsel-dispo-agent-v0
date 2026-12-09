@@ -18,7 +18,7 @@ One principle shaped the whole build: **the LLM is not a physician.** The model 
 
 **3. The evaluation** ([docs/evaluation.md](docs/evaluation.md)). This explains how I decided what the right answer is, and how I kept myself from fitting to it. I split the data before writing a prompt and locked 29 messages away. I also wrote a pressure set of hard cases meant to break the agent. On the locked set, scored once, the agent had **0 emergency misses, 0 self-harm misses and fixed every original under-triage, with 86% exact agreement** (the existing workflow: 76%, with 2 emergencies missed). It costs about $0.0007 a message on Haiku. Every miss is listed and explained, and the [per-case results](eval/results/2026-12-09_haiku_triage-v1.md) are in the repo.
 
-**4. The testing** ([docs/testing.md](docs/testing.md)). There are 120 offline tests that hold the safety layers to their promises whatever the model says, plus a real-model safety gate in CI that fails the build on any emergency or self-harm miss. Many of the tests started as something I broke while testing the demo myself.
+**4. The testing** ([docs/testing.md](docs/testing.md)). There are 144 offline tests that hold the safety layers to their promises whatever the model says, plus a real-model safety gate in CI that fails the build on any emergency or self-harm miss. Many of the tests started as something I broke while testing the demo myself.
 
 **5. The demo.** Run it with the steps below and try to break it.
 
@@ -41,7 +41,7 @@ cp .env.example .env                   # add ANTHROPIC_API_KEY; without it the a
 set -a; source .env; set +a
 
 streamlit run app/streamlit_app.py     # the demo
-python -m pytest                       # 120 safety-layer tests, no API calls
+python -m pytest                       # 144 safety-layer tests, no API calls
 ruff check src app tests
 
 PYTHONPATH=src python -m dispo_agent.evaluate --split dev --model haiku

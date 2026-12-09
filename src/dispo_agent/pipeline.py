@@ -322,6 +322,10 @@ class Agent:
                 reasons.append("model's patient message stated a number the patient did not give; template used")
             msg = compose_message(final, hits, self.cfg, model_msg,
                                   use_model=bool(model and not raised and not error and not dropped and grounded))
+            if final != "EMERGENCY":
+                for note in followups.route_notes(inp.answers or {}, self.cfg):
+                    if note not in msg:
+                        msg = f"{msg} {note}".strip()
         fu = followups.select(self.cfg, final, hits, gaps, inp.answers, facts, patient_text(inp))
         questions = [q["question"] for q in fu]
         if answer_notes:

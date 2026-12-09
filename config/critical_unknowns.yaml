@@ -1,0 +1,62 @@
+# Critical unknowns: facts that, if unknown, could change acuity.
+# When a trigger matches and the fact is unknown, the case is held at no lower
+# than the hold tier, routed to human review, and the patient gets the follow-up
+# question. The hold is released only when the fact is known, by re-triage.
+# Escalate-only. An emergency stays an emergency.
+version: 2026-12-09.3
+status: approved  # all entries approved by Lane Thaut, MD, 2026-12-09
+# Sources (audit 2026-12-09): pregnancy, ACOG PB 222 (2020); infant age, AAP febrile infant CPG (2021);
+# anticoagulant, ACEP mild TBI clinical policy (2023); immunosuppression, ASCO/IDSA (2018) and CDC/ACIP;
+# SpO2, FDA pulse-oximeter accuracy communication + GOLD 2026. The hold itself (SAME_DAY until known)
+# is a safety policy, not a guideline value.
+entries:
+  - id: pregnancy_status_unknown
+    fact: pregnancy_or_postpartum_6wk
+    applies_to: female, or sex unknown; age 12-55, or age unknown
+    triggers_any:
+      - BP >= 140/90, or "high blood pressure" without a number
+      - headache with visual changes, swelling, or known hypertension
+      - abdominal or pelvic pain, or vaginal bleeding
+    hold_tier: SAME_DAY
+    follow_up: "Are you pregnant, or have you given birth in the last 6 weeks?"
+    if_resolved_yes: apply pregnancy rules (preeclampsia-range BP is EMERGENCY)
+  - id: age_unknown_child_fever
+    fact: age_in_months
+    applies_to: message about a baby or infant with fever, age not given
+    triggers_any: [fever]
+    hold_tier: SAME_DAY
+    follow_up: "How old is your baby, in weeks or months?"
+    if_resolved_yes: under 3 months with temperature >= 100.4F is EMERGENCY
+  - id: anticoagulant_unknown_head_injury
+    fact: on_anticoagulant_or_antiplatelet
+    applies_to: adult 65+ or age unknown, with head injury
+    triggers_any: [head injury]
+    hold_tier: SAME_DAY
+    follow_up: "Do you take a blood thinner such as warfarin, apixaban, rivaroxaban or clopidogrel?"
+    if_resolved_yes: anticoagulated head injury red flag (EMERGENCY)
+  - id: immunosuppression_unknown_fever
+    fact: immunosuppressed (config/immunosuppression.yaml)
+    applies_to: fever >= 100.4F with cancer, transplant or autoimmune disease mentioned
+    triggers_any: [fever]
+    hold_tier: SAME_DAY
+    follow_up: "Are you on chemotherapy, steroids, or medicines that weaken the immune system?"
+    if_resolved_yes: immunosuppressed fever rule (EMERGENCY)
+  - id: spo2_unknown_breathlessness
+    fact: oxygen_saturation
+    applies_to: breathlessness (including orthopnea or waking up short of breath) with no SpO2 reading
+    triggers_any: [difficulty breathing, orthopnea or PND]
+    hold_tier: SAME_DAY
+    # Lane, 2026-12-09: while SpO2 is unknown and no emergency feature is present, the model's
+    # EMERGENCY is capped at SAME_DAY (with the soft ER offer below and clinician review). This is
+    # the only rule that can lower the model. Any EMERGENCY from another layer (red flag, vitals,
+    # a follow-up answer, SI) or an extracted emergency feature cancels the cap.
+    caps_model_at: SAME_DAY
+    cap_cancelled_by_features: [chest_pain, syncope_or_near_syncope, altered_mental_status, poor_perfusion, neuro_deficit]
+    follow_up: "If you have a pulse oximeter, what is your oxygen reading right now?"
+    # Harm reduction: a soft stop, never a hard one. The patient is offered the ER; if they
+    # continue, the case stays at SAME_DAY or higher.
+    patient_note: >-
+      Trouble breathing can be an emergency. If you are very short of breath, have chest pain,
+      feel faint or confused, or your lips look blue, call 911 or go to the nearest emergency room now.
+      If you have a pulse oximeter, please reply with your oxygen reading.
+    if_resolved_yes: SpO2 < 92% is EMERGENCY (vital_thresholds hypoxia)

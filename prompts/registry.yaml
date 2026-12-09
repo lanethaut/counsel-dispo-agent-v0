@@ -1,0 +1,20 @@
+live: triage-v1
+versions:
+- id: triage-v1
+  file: triage-v1.md
+  status: live
+  parent: null
+  author: Claude (drafted for Lane Thaut, MD)
+  created: 2026-12-09
+  approved_by: null
+  note: First version, written from triage criteria; no evaluation messages in the
+    prompt.
+- id: triage-v2
+  file: triage-v2.md
+  status: candidate
+  parent: triage-v1
+  author: Claude (for Lane Thaut, MD)
+  created: '2026-12-09'
+  approved_by: null
+  note: 'Dec 9 Haiku eval: SI ''unclear'' only with quoted evidence; every model-listed
+    gap becomes a patient question instead of raising the tier.'

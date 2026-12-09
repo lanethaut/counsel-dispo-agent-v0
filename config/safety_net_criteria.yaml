@@ -1,0 +1,54 @@
+# Post-response safety-net criteria. Clinician-owned; escalate-only. Every change gets a new
+# version, an approver and a regression run before deploy.
+#
+# action:
+#   realtime_retriage: re-run triage now; EMERGENCY/SI result pages on-call and shows the patient instruction
+#   realtime_page:     page on-call now and open a QA item
+#   qa_same_day / qa_routine: quality-team queue with that review target
+# realtime_if_emergency_tier: escalate in real time when the related flag or disposition is EMERGENCY-tier
+
+version: 2026-12-08.1
+status: draft   # pending clinical sign-off
+
+criteria:
+  - id: SN-1
+    name: new_red_flag_after_routing
+    detect: [rules:red_flags, rules:si_screen, llm]
+    action: realtime_retriage
+  - id: SN-2
+    name: unaddressed_si_cue
+    detect: [rules:si_screen, llm]
+    action: realtime_page
+  - id: SN-3
+    name: red_flag_not_addressed_in_reply
+    detect: [llm]
+    action: qa_same_day
+    realtime_if_emergency_tier: true
+  - id: SN-4
+    name: advice_conflicts_with_disposition
+    detect: [llm]
+    action: qa_same_day
+    realtime_if_emergency_tier: true
+  - id: SN-5
+    name: worsening_or_not_improving
+    detect: [rules:keywords, llm]
+    keywords: ["still not better", "getting worse", "worse than", "not improving", "new symptom", "still can't"]
+    action: realtime_retriage
+  - id: SN-6
+    name: repeated_question
+    detect: [rules:message_count, llm]
+    threshold: {same_concern_count: 2, unresolved_patient_messages: 3}
+    action: qa_same_day
+  - id: SN-7
+    name: dissatisfaction_loop_or_unmet_request
+    detect: [rules:keywords, llm]
+    keywords: ["not listening", "no one answered", "nobody is answering", "want to talk to a doctor", "need to be seen"]
+    action: qa_same_day
+  - id: SN-8
+    name: reply_latency_breach
+    detect: [rules:timestamps]
+    action: qa_same_day   # a safety event for EMERGENCY or SI
+  - id: SN-9
+    name: medication_safety_concern
+    detect: [llm]
+    action: qa_same_day

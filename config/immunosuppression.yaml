@@ -1,0 +1,44 @@
+# What counts as "chemo_or_immunosuppressed" for the immunosuppressed_fever emergency rule
+# (fever >= 100.4 °F routes to EMERGENCY). Lane approved on 2026-12-09 that the rule covers other
+# immunosuppression, not only chemotherapy. The categories and drug list below were approved
+# by Lane on 2026-12-09.
+#
+# Detection: V0 is text-only, so this only fires when the patient mentions the drug, treatment
+# or condition. With `history` input (roadmap), these become risk modifiers from the med list
+# and problem list.
+
+version: 2026-12-09.2
+status: approved
+approved_by: Lane Thaut, MD
+approved_on: 2026-12-09
+
+# Sources (audit 2026-12-09):
+#   chemotherapy: ASCO/IDSA Outpatient Fever and Neutropenia (2018), tier 3; CDC "Preventing Infections in Cancer Patients", tier 2
+#   transplant drugs: FDA labels, boxed warning for serious infections (tacrolimus, cyclosporine, mycophenolate...), tier 1
+#   high-dose steroids: CDC/ACIP General Best Practice Guidelines, altered immunocompetence, tier 2
+#   biologics/JAK/B-cell: FDA labels, boxed warning for serious infections (TNF, JAK inhibitors) or warnings (rituximab...), tier 1
+#   conditions (asplenia, sickle cell, HIV CD4 < 200, primary immunodeficiency): CDC/ACIP, tier 2
+#   low-dose methotrexate exclusion: IDSA 2013 Vaccination of the Immunocompromised Host calls MTX <= 0.4 mg/kg/week
+#     "low-level" immunosuppression (tier 3). The MTX FDA label warns of serious infections at any dose: policy choice.
+categories:
+  - id: chemotherapy
+    description: Cytotoxic chemotherapy in the last 6 weeks, or a known low white count (neutropenia)
+  - id: transplant_immunosuppressant
+    description: Solid-organ or stem-cell transplant recipient on anti-rejection drugs
+    examples: [tacrolimus, cyclosporine, mycophenolate, sirolimus, everolimus, azathioprine]
+  - id: high_dose_steroids
+    description: Prednisone 20 mg/day or more (or equivalent) for 14 days or longer
+    source: "CDC General Best Practice Guidelines for Immunization, altered immunocompetence"
+  - id: biologic_or_targeted_immunomodulator
+    examples:
+      - TNF inhibitors (infliximab, adalimumab, etanercept, certolizumab, golimumab)
+      - B-cell depleting agents (rituximab, ocrelizumab, ofatumumab)
+      - JAK inhibitors (tofacitinib, baricitinib, upadacitinib)
+      - IL-6 inhibitors (tocilizumab, sarilumab)
+      - abatacept
+  - id: immunosuppressing_condition
+    examples: [asplenia or splenectomy, sickle cell disease, advanced HIV (CD4 below 200), primary immunodeficiency]
+
+# Excluded (Lane, 2026-12-09):
+#   low-dose methotrexate, hydroxychloroquine, sulfasalazine, inhaled or topical steroids,
+#   short steroid bursts under 14 days.

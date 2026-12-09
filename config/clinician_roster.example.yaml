@@ -1,0 +1,17 @@
+# Synthetic clinician roster for the demo's licensure match. Fictional names; not real people.
+clinicians:
+  - id: clin-001
+    name: Dr. Avery Example
+    licensed_states: [TX, CA, NY]
+    on_call: true
+    queues: [EMERGENCY, SAME_DAY, ASYNC_PHYSICIAN]
+  - id: clin-002
+    name: Dr. Jordan Sample
+    licensed_states: [FL, GA, CO]
+    on_call: false
+    queues: [SAME_DAY, ASYNC_PHYSICIAN]
+  - id: clin-003
+    name: NP Casey Placeholder
+    licensed_states: [TX, FL]
+    on_call: true
+    queues: [SAME_DAY, ASYNC_PHYSICIAN]

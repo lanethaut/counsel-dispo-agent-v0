@@ -1,0 +1,38 @@
+# Red flags that can go away on their own. When the patient says one has resolved, the tier does
+# not drop: ruling out the cause needs an exam, a scan or an ECG/troponin, which a message cannot
+# give. The reply acknowledges the change and explains why in one sentence taken from here.
+# If the patient's reply is ambiguous ("just kidding"), one question is asked first (see
+# `ambiguous_question`); the tier holds until it is answered.
+version: 2026-12-09.1
+status: approved   # Lane Thaut, MD, 2026-12-09
+ambiguous_question: "Just to be sure: did you have {label} that has now gone away, or did you not have it at all?"
+ambiguous_options: ["It happened and went away", "I didn't have it"]
+entries:
+  - id: resolved_sudden_headache
+    rule_ids: [thunderclap_headache]
+    keywords: "headache"
+    label: "a sudden, severe headache"
+    explanation: "A sudden, severe headache can be a warning sign of bleeding in the brain even after it goes away, and only a scan in the emergency room can check for that."
+    source: "AHA/ASA 2023 Guideline for Aneurysmal Subarachnoid Hemorrhage (Stroke 2023;54:e314-e370; sentinel headaches precede up to 43%); ACEP Clinical Policy: Acute Headache (Ann Emerg Med 2019;74:e41-e74; rule-out needs exam and CT)"
+    source_tier: 3
+  - id: resolved_chest_pain
+    rule_ids: [acs_chest_pain]
+    keywords: "chest (pain|pressure|tightness|heaviness)"
+    label: "chest pain"
+    explanation: "Chest pain that is new or different can come from the heart even after it stops, and checking that needs a heart tracing (ECG) and blood test in the emergency room."
+    source: "2021 AHA/ACC Chest Pain Guideline (Circulation 2021;144:e368-e454): acute = new or changed pattern; expedite evaluation, call 9-1-1; low-risk pathway requires ECG and troponin"
+    source_tier: 3
+  - id: resolved_stroke_symptoms
+    rule_ids: [stroke_tia]
+    keywords: "face|droop|slurr|weak|numb|vision|speech|words"
+    label: "those stroke-like symptoms"
+    explanation: "Stroke-like symptoms that go away can be a mini-stroke (TIA), which is a warning that a stroke may follow soon, so it needs to be checked in the emergency room now."
+    source: "AHA/ASA Guideline for the Early Management of Acute Ischemic Stroke (config red_flags stroke_tia source); AHA/ASA TIA definition and evaluation statement (Stroke 2009;40:2276-2293)"
+    source_tier: 3
+  - id: resolved_fainting
+    rule_ids: []
+    keywords: "faint|passed out|passing out|blacked out|lost consciousness"
+    label: "fainting"
+    explanation: "Fainting can have a serious heart cause even when you feel fine afterward, and checking that needs a heart tracing (ECG) and an exam in person."
+    source: "2017 ACC/AHA/HRS Guideline for the Evaluation and Management of Patients With Syncope (Circulation 2017;136:e60-e122): initial ECG and risk assessment"
+    source_tier: 3

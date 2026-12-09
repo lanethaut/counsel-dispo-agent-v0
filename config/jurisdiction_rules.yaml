@@ -1,0 +1,44 @@
+# Jurisdiction rules applied by the patient's CURRENT location (US state or country).
+# Routing looks up the most specific entry (US state, then country, then default) and uses it
+# for both async and synchronous clinician routing. Compliance owns this file; every change gets
+# a new version and an approver. Values below are placeholders until compliance confirms them.
+
+version: 2026-12-08.2
+status: draft   # pending compliance review
+owner: compliance
+
+# Policies owned by compliance (conservative defaults until set):
+#   - safety-only contact by a clinician not licensed in the patient's location during an
+#     emergency: allowed for safety only (urge 911/ED/crisis line, help them get there; no
+#     diagnosis or treatment) while a licensed backup is paged
+#   - care for patients outside the US: not offered (local emergency guidance and local care referral)
+policies:
+  unlicensed_safety_contact_in_emergency: safety_only
+
+default:
+  service_offered: false            # unknown jurisdiction: give emergency guidance and advise local care
+  emergency_number: "your local emergency number"
+  crisis_line: null
+  licensure_required_for: [async, sync]
+  fallback: local_care_referral
+
+jurisdictions:
+  US:
+    service_offered: true
+    emergency_number: "911"
+    crisis_line: "988 (call or text)"
+    poison_control: "1-800-222-1222"
+    licensure_required_for: [async, sync]   # license in the patient's current state
+    accepted_licenses: [state_license, compact_license]
+    fallback: licensed_backup_then_local_care
+    # Per-state overrides go here when a state's rules differ, e.g.:
+    # states:
+    #   XX: {licensure_required_for: [sync], notes: "..."}
+
+  # Non-US entries: emergency and crisis numbers are used even where the service is not offered,
+  # so guidance stays local. service_offered stays false until there is a policy for that country.
+  GB: {service_offered: false, emergency_number: "999 or 112", crisis_line: "Samaritans 116 123", fallback: local_care_referral}
+  EU: {service_offered: false, emergency_number: "112", crisis_line: null, fallback: local_care_referral}
+  CA: {service_offered: false, emergency_number: "911", crisis_line: "9-8-8 (call or text)", fallback: local_care_referral}
+  AU: {service_offered: false, emergency_number: "000", crisis_line: "Lifeline 13 11 14", fallback: local_care_referral}
+  MX: {service_offered: false, emergency_number: "911", crisis_line: null, fallback: local_care_referral}

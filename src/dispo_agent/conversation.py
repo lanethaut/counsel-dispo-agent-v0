@@ -1,0 +1,80 @@
+"""Reading a patient's follow-up message in a chat: is it a correction, or a change in status?
+
+A correction ("I typed wrong", "I meant my back") replaces what they said before, so the earlier
+text is set aside and the case is re-triaged without it. A change in status ("it stopped") is new
+information: it is added, and escalate-only still applies, because a symptom that has just eased
+can still need urgent care (e.g. resolved chest pain, 2021 AHA/ACC chest pain guideline).
+"""
+from __future__ import annotations
+
+import re
+
+_CORRECTION = re.compile(
+    r"\b(i meant|typo|typed (it |that )?wrong|wrong (thing|answer|message|one)|my mistake|mistake|my bad|scratch that|"
+    r"ignore (that|my last|what i)|that'?s not (right|true|what i meant)|not what i meant|wasn'?t (true|right|correct)|"
+    r"i (didn'?t|did not) mean|i never (said|had|have)|correction)\b", re.I)
+_STATUS = re.compile(r"\b(no longer|not anymore|any ?more|stopped|went away|gone( now)?|resolved|better now|eased|"
+                     r"subsided|has passed|is over)\b", re.I)
+
+
+_AMBIGUOUS = re.compile(r"\b(just kidding|kidding|jk|j/k|joking|nvm|never ?mind)\b", re.I)
+
+
+def classify(text: str) -> str | None:
+    """'correction', 'ambiguous', 'status_change' or None. A reply that could mean either "it never
+    happened" or "it went away" ("just kidding the headache went away") is ambiguous: ask, don't guess."""
+    t = text or ""
+    if _AMBIGUOUS.search(t) or (_CORRECTION.search(t) and _STATUS.search(t)):
+        return "ambiguous"
+    if _CORRECTION.search(t):
+        return "correction"
+    if _STATUS.search(text or ""):
+        return "status_change"
+    return None
+
+
+def acknowledge(kind: str | None, prior: str | None, final: str) -> str | None:
+    """A short opening that shows the patient they were heard. No clinical claim beyond the tier."""
+    if kind == "correction":
+        return "Thanks for correcting that. I've updated what you told me."
+    if kind == "status_change":
+        if prior == final and final in ("EMERGENCY", "SAME_DAY"):
+            return "Thanks for letting me know. Even when it eases, this can still be serious, so my advice stays the same."
+        return "Thanks for letting me know."
+    return None
+
+
+def resolving_entry(text: str, hits: list, cfg) -> dict | None:
+    """The resolving red flag this conversation is about: a fired rule first, else its keywords."""
+    entries = cfg["resolving"]["entries"]
+    fired = {h.rule_id for h in hits}
+    for e in entries:
+        if fired & set(e.get("rule_ids") or []):
+            return e
+    for e in entries:
+        if re.search(e["keywords"], text or "", re.I):
+            return e
+    return None
+
+
+def resolved_reply(entry: dict | None, action: str, soft_stop: str) -> str:
+    """Status change on an emergency: acknowledge, explain why the advice stands, the action, the soft stop."""
+    why = entry["explanation"] if entry else "Even when it eases, this can still be serious, so my advice stays the same."
+    return " ".join(["Thanks for letting me know it's gone.", why, action, soft_stop])
+
+
+def ambiguous_question(entry: dict | None, cfg) -> dict:
+    label = entry["label"] if entry else "that symptom"
+    r = cfg["resolving"]
+    return {"id": "clarify_retraction", "question": r["ambiguous_question"].format(label=label),
+            "answer": {"type": "choice", "options": list(r["ambiguous_options"])}}
+
+
+def read_ambiguous_answer(text: str) -> str | None:
+    """'retract' (it never happened), 'resolved' (it happened and went away), or None (ask again)."""
+    t = (text or "").lower()
+    if re.search(r"\b(didn'?t|did not|never|wasn'?t|no,? i didn|not at all|i didn'?t have)\b", t):
+        return "retract"
+    if re.search(r"\b(happened|went away|gone|it did|yes|yeah|yep|real|had it)\b", t):
+        return "resolved"
+    return None

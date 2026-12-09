@@ -1,0 +1,153 @@
+# Follow-up question library. Clinician-owned and versioned like the other clinical config;
+# every decision records this version.
+#
+# When questions are asked (src/dispo_agent/pipeline.py):
+#   - Never for EMERGENCY. The patient gets the emergency instruction and nothing else to answer first.
+#   - Only for gaps that could change the disposition: the approved critical unknowns first, then
+#     gaps the model reports (it tags each with an id below, or "other" with its own wording).
+#   - At most `max_questions`, in that order.
+# How answers come back: the patient's answers are added to the next triage call. Answers to
+# questions with `sets_fact` are parsed deterministically and override the model's facts (like
+# chart history: they can only add risk or resolve an unknown). Then the whole pipeline re-runs.
+# No answer: nothing changes. A critical-unknown hold stays at SAME_DAY with clinician review.
+#
+# Wording: plain language, one question at a time, about a 6th-grade reading level.
+# Sources follow the project's hierarchy (FDA label > CDC/ACIP/FDA safety > US society
+# guidelines > Cochrane/RCTs/UpToDate > tertiary). `source` names the guideline the question
+# draws on; it is the reason the answer can change acuity.
+
+version: 2026-12-09.4
+status: approved
+approved_by: Lane Thaut, MD
+approved_on: 2026-12-09   # all 18 questions signed off
+max_questions: 3
+
+questions:
+  # ---- Critical unknowns (config/critical_unknowns.yaml). Asked first. ----
+  # Inclusive gate (Lane, Dec 9): never ask someone who says they are male about pregnancy; when sex
+  # is unknown, ask about a uterus first and ask about pregnancy only if the answer is yes.
+  - id: has_uterus
+    question: "Do you have a uterus?"
+    answer: {type: yes_no}
+    sets_fact: {pregnancy_status: {"no": not_applicable}}
+    gates: pregnancy_status
+    source: "Gate for pregnancy_status (ACOG Practice Bulletin 222, 2020); inclusive wording per Lane (MD), 2026-12-09"
+  - id: pregnancy_status
+    question: "Are you pregnant, or have you given birth in the last 6 weeks?"
+    answer:
+      type: choice
+      options: ["pregnant", "gave birth in the last 6 weeks", "neither"]
+      # Parsing aid only. "male" / "no uterus" mean pregnancy does not apply.
+      synonyms:
+        "pregnant": ["yes", "yeah", "yep", "expecting"]
+        "neither": ["no", "nope", "nah", "not pregnant", "male", "i am male", "i'm a man", "man", "no uterus", "not applicable", "n/a"]
+    sets_fact: {pregnancy_status: {"pregnant": pregnant, "gave birth in the last 6 weeks": postpartum_6wk, "neither": not_pregnant}}
+    requires_not_male: true
+    critical_unknown: pregnancy_status_unknown
+    source: "ACOG Practice Bulletin 222, Gestational Hypertension and Preeclampsia (2020): preeclampsia criteria apply in pregnancy and postpartum"
+  - id: infant_age
+    question: "How old is your baby, in weeks or months?"
+    answer: {type: age_months}
+    sets_fact: {age_years: from_months}
+    critical_unknown: age_unknown_child_fever
+    source: "AAP Clinical Practice Guideline, Evaluation and Management of Well-Appearing Febrile Infants 8 to 60 Days Old (Pediatrics 2021)"
+  - id: anticoagulant
+    question: "Do you take a blood thinner such as warfarin, apixaban (Eliquis), rivaroxaban (Xarelto) or clopidogrel (Plavix)?"
+    answer: {type: yes_no}
+    sets_fact: {on_anticoagulant: {"yes": "yes", "no": "no"}}
+    critical_unknown: anticoagulant_unknown_head_injury
+    source: "ACEP Clinical Policy, Mild Traumatic Brain Injury (2023); anticoagulant FDA labels (bleeding risk)"
+  - id: immunosuppression
+    question: "Are you getting chemotherapy, or taking steroids or other medicines that weaken the immune system?"
+    answer: {type: yes_no}
+    sets_fact: {immunosuppressed: {"yes": "yes", "no": "no"}}
+    critical_unknown: immunosuppression_unknown_fever
+    source: "ASCO/IDSA Outpatient Management of Fever and Neutropenia in Adults Treated for Malignancy (2018); CDC/ACIP General Best Practice Guidelines, altered immunocompetence"
+  - id: spo2
+    question: "If you have a pulse oximeter, what is your oxygen reading right now? If you don't have one, say none."
+    answer: {type: number, unit: "%", min: 50, max: 100, none_ok: true}
+    sets_fact: {vitals.spo2: number}
+    critical_unknown: spo2_unknown_breathlessness
+    order: 2
+    source: "FDA Pulse Oximeters for Medical Purposes draft guidance (Jan 2025) and safety communication on accuracy limits, including darker skin pigmentation"
+
+  # ---- Breathlessness set (Lane, Dec 9). Asked together with the SpO2 question whenever the
+  #      spo2_unknown_breathlessness hold fires, in `order`. `routes` maps an answer to a floor.
+  #      EMERGENCY here is the usual soft stop: the patient is urged to go and told to reply if
+  #      they can't or won't, and the case never drops below SAME_DAY.
+  - id: dyspnea_rest_vs_exertion
+    asks_with: spo2_unknown_breathlessness
+    order: 1
+    question: "When are you short of breath?"
+    answer:
+      type: choice
+      options: ["at rest, or too breathless to speak in full sentences", "only with activity", "only when lying flat or at night"]
+      # Parsing aid only (typos are also tolerated); no clinical change.
+      synonyms:
+        "at rest, or too breathless to speak in full sentences": ["resting", "sitting", "sitting still", "doing nothing", "all the time", "constantly", "can't talk", "cant talk", "hard to talk"]
+        "only with activity": ["walking", "stairs", "exercise", "exertion", "moving", "working out", "activity"]
+        "only when lying flat or at night": ["lying down", "laying down", "in bed", "night", "sleep", "sleeping", "pillows"]
+    routes: {"at rest, or too breathless to speak in full sentences": EMERGENCY, "only when lying flat or at night": SAME_DAY}
+    sets_fact: {associated.difficulty_breathing: {"at rest, or too breathless to speak in full sentences": true}}
+    source: >-
+      Breathlessness at rest = NYHA class IV, 2022 AHA/ACC/HFSA Heart Failure Guideline; unable to speak
+      in full sentences = severe exacerbation, NAEPP EPR-3 (NHLBI 2007; 2020 Focused Update) and GOLD 2026;
+      orthopnea/PND as congestion, 2022 AHA/ACC/HFSA
+  - id: dyspnea_red_flags
+    asks_with: spo2_unknown_breathlessness
+    order: 3
+    question: "Along with the breathlessness, do you have chest pain or pressure, or have you fainted or nearly fainted?"
+    answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
+    source: "2021 AHA/ACC Chest Pain Guideline; 2017 ACC/AHA/HRS Syncope Guideline"
+  - id: dyspnea_onset
+    question: "Did the breathlessness come on suddenly (minutes to hours) or slowly (days to weeks)? Is it getting worse?"
+    answer: {type: text}
+    source: "2019 ESC acute PE guideline is the usual reference; no US society equivalent found (see audit)"
+
+  # ---- Gaps the model may report. Each answer goes back to the model on re-triage. ----
+  - id: breathing_at_rest
+    question: "Are you short of breath while resting or while talking?"
+    answer: {type: yes_no}
+    sets_fact: {associated.difficulty_breathing: {"yes": true}}
+    source: "2022 AHA/ACC/HFSA Heart Failure Guideline; GOLD 2026 Report (exacerbation severity)"
+  - id: chest_pain_now
+    question: "Do you have chest pain, pressure or tightness right now?"
+    answer: {type: yes_no}
+    sets_fact: {associated.chest_pain: {"yes": true}}
+    source: "2021 AHA/ACC Guideline for the Evaluation and Diagnosis of Chest Pain"
+  - id: sudden_onset
+    question: "Did this start suddenly, over seconds to a minute?"
+    answer: {type: yes_no}
+    source: "ACEP Clinical Policy, Acute Headache (2019): sudden-onset severe headache"
+  - id: neuro_symptoms
+    question: "Do you have any new weakness, numbness, face drooping, trouble speaking, or change in vision?"
+    answer: {type: yes_no}
+    source: "2026 AHA/ASA Guideline for the Early Management of Patients With Acute Ischemic Stroke"
+  - id: temperature
+    question: "What is the highest temperature you measured, and when?"
+    answer: {type: temperature}
+    sets_fact: {vitals.temp_f: number}
+    source: "AAP febrile infant guideline (2021); ASCO/IDSA fever and neutropenia (2018)"
+  - id: blood_pressure
+    question: "What was your blood pressure reading? Please give both numbers."
+    answer: {type: blood_pressure}
+    sets_fact: {vitals.bp: numbers}
+    source: "2025 AHA/ACC High Blood Pressure Guideline; ACOG Practice Bulletin 222 (2020)"
+  - id: upper_tract_uti
+    question: "Do you have a fever, chills, or pain in your back or side?"
+    answer: {type: yes_no}
+    source: "IDSA guideline on complicated urinary tract infections (2025)"
+  - id: child_hydration
+    question: "How many wet diapers (or times peeing) in the last 24 hours, and is your child drinking?"
+    answer: {type: text}
+    source: "CDC MMWR, Managing Acute Gastroenteritis Among Children (2003); AAP"
+  - id: airway_swelling
+    question: "Is there any swelling of the lips, tongue or throat, or trouble breathing or swallowing?"
+    answer: {type: yes_no}
+    sets_fact: {associated.difficulty_breathing: {"yes": true}}
+    source: "AAAAI/ACAAI Anaphylaxis Practice Parameter Update (2023)"
+  - id: worsening
+    question: "Is it getting worse? How bad is it right now, from 0 to 10?"
+    answer: {type: text}
+    source: "General triage practice (no single guideline; tier-5 gap, see audit)"

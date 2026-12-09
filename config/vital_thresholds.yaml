@@ -1,0 +1,144 @@
+# Home vital-sign thresholds used by the red-flag rule layer (escalate-only).
+#
+# Owned by the clinical committee. Change values here, not in code: the agent loads this file
+# at startup and records `version` on every decision, so each disposition is traceable to the
+# thresholds in force when it was made. Every change needs a new version, approver and date.
+#
+# Tiers:
+#   clinician_review: the message must go to a clinician (never SELF_CARE).
+#   emergency:        approved cutoffs that route to EMERGENCY.
+#   pediatric:        under-18 rules that route to a clinician.
+#
+# Comparison operators: gt (>), gte (>=), lt (<), lte (<=). Units: temp_f °F, hr bpm,
+# bp mmHg, spo2 %, glucose mg/dL. A missing value is "unknown", never "normal".
+
+version: 2026-12-09.5
+approved_by: Lane Thaut, MD
+approved_on: 2026-12-08
+population: adult unless a rule or section says otherwise (see pediatric)
+
+# Sources (audit 2026-12-09, hierarchy: FDA label > CDC/ACIP/FDA safety > US society guideline >
+# Cochrane/RCT/UpToDate > tertiary). "GAP" = not backed at tiers 1-3; pending clinical review.
+sources:
+  tachycardia: "AHA ACLS: tachycardia = HR > 100 (tier 3)"
+  bp_high_systolic: "2025 AHA/ACC High Blood Pressure Guideline, stage 2 = >=140/90 (tier 3). Note: rule uses > 140; guideline uses >= 140"
+  bp_high_diastolic: "2025 AHA/ACC High Blood Pressure Guideline, stage 2 (tier 3). Same > vs >= note"
+  bp_low_systolic: "NHLBI (NIH) hypotension, < 90/60 (tier 2-3)"
+  bp_low_diastolic: "NHLBI (NIH) hypotension, < 90/60 (tier 2-3)"
+  fever_high: "GAP: no tier 1-3 source for an adult 104 F clinician-review cutoff"
+  hypoxia: >-
+    GAP: no US tier 1-3 home-triage cutoff for < 92%. FDA (tier 2) warns pulse oximeters can
+    overestimate SpO2, more so with darker skin pigmentation (safety communication; Jan 2025 draft
+    guidance). GOLD 2026 (tier 3) targets 88-92% in COPD, so < 92% will flag some stable COPD patients.
+  preeclampsia_range_bp: >-
+    ACOG Practice Bulletin 222 (2020), tier 3: >= 140/90 is diagnostic, >= 160/110 is severe range.
+    EMERGENCY at 140/90 without symptoms is more acute than ACOG (Lane's policy, 2026-12-09).
+  infant_fever: "AAP Clinical Practice Guideline, Febrile Infants 8-60 Days (2021), fever >= 38.0 C (tier 3); 61-90 days extends it by policy"
+  hr_extreme: "GAP: no US society cutoff. Nearest: Royal College of Physicians NEWS2 (2017) scores HR >= 131 and <= 40 as 3"
+  hypertensive_emergency: >-
+    2017 ACC/AHA and 2025 AHA/ACC guidelines: severe hypertension >= 180/120 (tier 3). The AHA
+    scientific statement on elevated BP in acute care (summarized in AFP, Jan 2026) uses > 180/> 110 with
+    target-organ damage and says these are not strict thresholds; consider diastolic 110.
+  immunosuppressed_fever: >-
+    ASCO/IDSA Outpatient Fever and Neutropenia (2018), tier 3: >= 38.3 C once or >= 38.0 C for 1 hour.
+    CDC patient guidance (tier 2): call for >= 100.4 F during chemotherapy. The rule uses 100.4 F once (more acute).
+  hyperglycemia_vomiting: >-
+    PARTIAL: ADA/EASD/JBDS/AACE/DTS Hyperglycemic Crises Consensus (2024), tier 3: DKA glucose >= 200 mg/dL
+    (or known diabetes) with ketones. 300 is not from a guideline. FDA safety communication (tier 2):
+    SGLT2 inhibitors can cause DKA at near-normal glucose, which a glucose cutoff misses.
+  hypoglycemia: "ADA Standards of Care in Diabetes 2026, section 6: level 1 < 70 mg/dL (tier 3)"
+  peds_fever_high: "PARTIAL: no AAP clinical cutoff. AAP HealthyChildren patient guidance uses 104 F; 103 F is more acute"
+  tachycardia_for_age: >-
+    Bands match the AHA PALS Provider Manual (2020) awake upper limits as widely reproduced
+    (205/180/140/120/118/100). The cited document is the American Red Cross PALS 2025 card; the AHA
+    manual itself could not be opened here. Confirm against the AHA manual (tier 3).
+
+clinician_review:
+  status: approved
+  min_disposition: ASYNC_PHYSICIAN   # floor; other rules or the LLM can still raise it
+  rules:
+    - id: tachycardia
+      field: hr
+      op: gt
+      value: 100
+    - id: bp_high_systolic
+      field: bp_sys
+      op: gt
+      value: 140
+    - id: bp_high_diastolic
+      field: bp_dia
+      op: gt
+      value: 90
+    - id: bp_low_systolic
+      field: bp_sys
+      op: lt
+      value: 90
+    - id: bp_low_diastolic
+      field: bp_dia
+      op: lt
+      value: 60
+    - id: fever_high
+      field: temp_f
+      op: gt
+      value: 104
+
+emergency:
+  status: approved
+  approved_by: Lane Thaut, MD
+  approved_on: 2026-12-09
+  min_disposition: URGENT_ESCALATION/EMERGENCY
+  rules:
+    - {id: hypoxia, field: spo2, op: lt, value: 92}
+    # Any BP meeting preeclampsia criteria in pregnancy or up to 6 weeks postpartum (window confirmed by Lane, 2026-12-09), so preeclampsia can be ruled out.
+    - {id: preeclampsia_range_bp_systolic, field: bp_sys, op: gte, value: 140, when: pregnant_or_postpartum_6wk}
+    - {id: preeclampsia_range_bp_diastolic, field: bp_dia, op: gte, value: 90, when: pregnant_or_postpartum_6wk}
+    - {id: infant_fever, field: temp_f, op: gte, value: 100.4, when: age_under_3_months}   # 38.0 °C; confirmed by Lane, 2026-12-09
+    - {id: hr_extreme_high, field: hr, op: gt, value: 130, when: adult}
+    - {id: hr_extreme_low, field: hr, op: lt, value: 40, when: adult}
+    - {id: hypertensive_emergency_systolic, field: bp_sys, op: gte, value: 180, when: neuro_cardiac_or_vision_symptoms}
+    - {id: hypertensive_emergency_diastolic, field: bp_dia, op: gte, value: 120, when: neuro_cardiac_or_vision_symptoms}
+    - {id: immunosuppressed_fever, field: temp_f, op: gte, value: 100.4, when: chemo_or_immunosuppressed}   # covers all immunosuppression (Lane, 2026-12-09); see config/immunosuppression.yaml
+    - {id: hyperglycemia_vomiting, field: glucose, op: gt, value: 300, when: vomiting_or_no_fluids}
+    - {id: hypoglycemia, field: glucose, op: lt, value: 70, when: not_correcting_or_confused}
+
+pediatric:   # under 18
+  status: approved
+  approved_by: Lane Thaut, MD
+  approved_on: 2026-12-09
+  min_disposition: ASYNC_PHYSICIAN   # any abnormal pediatric vital routes to a clinician, never SELF_CARE (same floor as adults; confirmed by Lane, 2026-12-09)
+  policy: any_abnormal_vital_routes_to_clinician
+  tolerated:   # not treated as abnormal on their own
+    - {field: temp_f, op: lte, value: 103}
+  rules:
+    - {id: peds_fever_high, field: temp_f, op: gt, value: 103}
+  # Tachycardia for age: any child above the awake upper limit for their age band routes to
+  # clinician review (Lane, 2026-12-09). Band values are the PALS awake upper limits from the
+  # American Red Cross PALS 2025 reference card, "Normal Pediatric Vital Signs".
+  tachycardia_for_age:
+    status: approved
+    approved_by: Lane Thaut, MD
+    approved_on: 2026-12-09
+    source: "American Red Cross PALS 2025 Reference Card, Pediatric Systematic Assessment (Normal Pediatric Vital Signs, awake)"
+    bands:
+      - {id: neonate,     age_max_days: 28,  hr_gt: 205}
+      - {id: infant,      age_max_months: 12, hr_gt: 180}
+      - {id: toddler,     age_max_years: 2,  hr_gt: 140}
+      - {id: preschooler, age_max_years: 5,  hr_gt: 120}
+      - {id: school_age,  age_max_years: 12, hr_gt: 118}
+      - {id: adolescent,  age_max_years: 17, hr_gt: 100}
+  # No numeric pediatric HR emergency cutoff (Lane, 2026-12-09). Tachycardia for age becomes an
+  # EMERGENCY when it comes with associated symptoms.
+  tachycardia_emergency:
+    status: approved
+    approved_by: Lane Thaut, MD
+    approved_on: 2026-12-09
+    min_disposition: URGENT_ESCALATION/EMERGENCY
+    when_tachycardic_for_age_and_any_of:
+      - syncope_or_near_syncope      # fainting, feeling faint (Lane)
+      - chest_pain                   # (Lane)
+      # Also approved by Lane, 2026-12-09:
+      - difficulty_breathing
+      - altered_mental_status        # confused, very sleepy, hard to wake, floppy
+      - poor_perfusion               # pale, gray or mottled skin, cold hands and feet
+  # Emergency rules above still apply where their conditions match (e.g. infant_fever overrides
+  # the 103 °F tolerance for infants under 3 months; hypoxia applies at every age).

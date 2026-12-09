@@ -1,0 +1,12 @@
+# Suicide / self-harm / harm-to-others screen settings. The free-text screen runs on every
+# message at every age; this file sets who is asked the structured screening questions.
+
+version: 2026-12-09.1
+approved_by: Lane Thaut, MD
+approved_on: 2026-12-09
+structured_screen_min_age: 12
+
+# Sources (audit 2026-12-09): AAP/AFSP/NIMH Blueprint for Youth Suicide Prevention (2023) recommends
+# universal suicide-risk screening from age 12 (tier 3); Joint Commission NPSG 15.01.01; NIMH ASQ is
+# validated in medical settings from age 10. USPSTF (2022): depression screening ages 12-18 is grade B,
+# but suicide-risk screening is an I statement (insufficient evidence).

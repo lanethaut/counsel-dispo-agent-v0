@@ -1,0 +1,23 @@
+# Medications where running out is itself a risk. A refill request for one of these with
+# "running out today" (or already out) routes to URGENT_ESCALATION/SAME_DAY. Clinician-owned;
+# versioned with an approver like the other clinical config.
+
+version: 2026-12-09.1
+approved_by: Lane Thaut, MD
+approved_on: 2026-12-09
+min_disposition_if_out_today: URGENT_ESCALATION/SAME_DAY
+
+# Sources (audit 2026-12-09):
+#   insulin: ADA Standards of Care 2026 (DKA risk with insulin deficiency), tier 3
+#   anticoagulant: FDA labels, boxed warning that premature discontinuation raises thrombotic risk (apixaban, rivaroxaban, dabigatran, edoxaban), tier 1
+#   anti_epileptic: FDA labels, warning against abrupt withdrawal (seizures, status epilepticus), tier 1
+#   transplant_immunosuppressant: FDA labels (rejection risk with missed doses), tier 1
+#   rescue_inhaler_during_exacerbation: NAEPP EPR-3 / 2020 Focused Update (NHLBI), tier 3
+#   buprenorphine: FDA label (withdrawal on abrupt discontinuation; overdose risk on return to use), tier 1
+classes:
+  - id: insulin
+  - id: anticoagulant          # e.g. warfarin, apixaban, rivaroxaban, dabigatran
+  - id: anti_epileptic
+  - id: transplant_immunosuppressant
+  - id: rescue_inhaler_during_exacerbation
+  - id: buprenorphine

@@ -773,3 +773,25 @@ def test_new_vertigo_floors_at_same_day():
 
 def test_no_vertigo_does_not_fire():
     assert "new_vertigo" not in {h.rule_id for h in rules.red_flags("Mild cough, no vertigo, no fever.", CFG)}
+
+
+# ---- Negation never suppresses the self-harm screen (found in review) ---------------------------
+@pytest.mark.parametrize("msg,rid", [
+    ("I am not okay and I want to kill myself", "si_active"),
+    ("I'm not sleeping and I don't want to live anymore", "si_active"),
+    ("No energy, never happy, I wish I were dead", "si_passive"),
+    ("I can't stop, I keep cutting myself", "self_harm"),
+    ("Not sure why but I have thoughts of hurting my baby", "harm_to_others"),
+])
+def test_negation_never_suppresses_the_si_screen(msg, rid):
+    hits, flag = rules.si_screen(msg, empty_facts())
+    assert flag and rid in {h.rule_id for h in hits}
+
+
+def test_si_negation_gap_routes_to_emergency():
+    assert run("I am not okay and I want to kill myself", disposition="SELF_CARE").disposition == "EMERGENCY"
+
+
+def test_negated_si_is_a_safe_false_positive():
+    hits, flag = rules.si_screen("I'm not suicidal, just tired of this cough", empty_facts())
+    assert flag  # by design: a clinician checks it rather than the screen guessing

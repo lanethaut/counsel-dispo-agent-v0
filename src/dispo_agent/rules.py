@@ -20,10 +20,10 @@ def _negated(text: str, start: int) -> bool:
     return bool(_NEG.search(before))
 
 
-def _find(patterns: list[str], text: str) -> str | None:
+def _find(patterns: list[str], text: str, negation: bool = True) -> str | None:
     for p in patterns:
         for m in re.finditer(p, text, re.I):
-            if not _negated(text, m.start()):
+            if not negation or not _negated(text, m.start()):
                 return m.group(0)
     return None
 
@@ -58,7 +58,9 @@ def si_screen(text: str, facts: dict[str, Any] | None = None) -> tuple[list[Laye
     hits: list[LayerHit] = []
     for rid, pats, floor in (("si_active", SI_ACTIVE, "EMERGENCY"), ("harm_to_others", HARM_OTHERS, "EMERGENCY"),
                              ("self_harm", SELF_HARM, "SAME_DAY"), ("si_passive", SI_PASSIVE, "SAME_DAY")):
-        m = _find(pats, text)
+        # Negation never suppresses this screen: "I am not okay and I want to kill myself" must fire.
+        # A false positive ("I'm not suicidal") costs a clinician check; a false negative can cost a life.
+        m = _find(pats, text, negation=False)
         if m:
             hits.append(LayerHit("si_screen", rid, floor, "text screen", m))
     mh = (facts or {}).get("mental_health") or {}

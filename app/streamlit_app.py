@@ -86,7 +86,7 @@ def make_agent(force_mock: bool, cfg=None) -> Agent:
 
 
 def reset_conversation() -> None:
-    for k in ("chat", "conv_turns", "conv_retracted", "conv_answers", "pending", "expected", "keep_open"):
+    for k in ("chat", "conv_turns", "conv_retracted", "conv_answers", "pending", "expected"):
         st.session_state.pop(k, None)
     for k in [k for k in st.session_state if str(k).startswith(("fb_open", "fb_saved"))]:
         st.session_state.pop(k, None)
@@ -151,40 +151,42 @@ def show_result(res, key: str, feedback: bool = True) -> None:
     with st.expander("Extracted facts"):
         st.json(res.facts)
     if feedback:
-        ss = st.session_state
+        feedback_bar(res, key, st.session_state.get("triage_msg", ""))
 
-        def rate(rating: str, msg: str) -> None:
-            # Callbacks run before the rerun, so the clinician view stays open and shows the result.
-            ss["keep_open"] = key
-            if rating == "down":
-                ss[f"fb_open{key}"] = True
-                return
-            ev.add_feedback({"rating": rating, "message": msg, "predicted": res.disposition, "versions": res.versions})
-            ss[f"fb_saved{key}"] = "Marked correct. Saved to the feedback log." if rating == "up" else \
-                "Marked unsure. Saved for a second clinician to review."
 
+def feedback_bar(res, key: str, msg: str, inline: bool = False) -> None:
+    """Clinician 👍/👎/❓ for one decision. Inline, it sits beside the result; the 👎 form opens below."""
+    ss = st.session_state
+
+    def rate(rating: str) -> None:
+        if rating == "down":
+            ss[f"fb_open{key}"] = True
+            return
+        ev.add_feedback({"rating": rating, "message": msg, "predicted": res.disposition, "versions": res.versions})
+        ss[f"fb_saved{key}"] = "Marked correct. Saved to the feedback log." if rating == "up" else \
+            "Marked unsure. Saved for a second clinician to review."
+
+    if not inline:
         st.markdown("**Clinician feedback**")
-        f1, f2, f3, f4 = st.columns([1, 1, 1, 4])
-        msg = st.session_state.get("triage_msg", "")
-        f1.button("👍 Correct", key=f"up{key}", on_click=rate, args=("up", msg))
-        f2.button("👎 Wrong", key=f"down{key}", on_click=rate, args=("down", msg))
-        f3.button("❓ Unsure", key=f"q{key}", on_click=rate, args=("unsure", msg))
-        if ss.get(f"fb_saved{key}"):
-            st.success(ss[f"fb_saved{key}"])
-        if ss.get(f"fb_open{key}"):
-            with st.form(f"fbform{key}"):
-                correct = st.selectbox("Correct disposition", DISPOSITIONS[::-1])
-                what = st.selectbox("What went wrong", ["disposition", "missed red flag", "false red flag", "extraction error",
-                                                        "patient message", "rationale"])
-                reason = st.text_input("Reason")
-                if st.form_submit_button("Submit 👎"):
-                    ev.add_feedback({"rating": "down", "message": msg, "predicted": res.disposition,
-                                     "correct_disposition": correct, "what": what, "reason": reason,
-                                     "si": res.si_flag, "versions": res.versions})
-                    ss[f"fb_open{key}"] = False
-                    ss[f"fb_saved{key}"] = "Saved to the review queue and the regression set."
-                    ss["keep_open"] = key
-                    st.success(ss[f"fb_saved{key}"])
+    f1, f2, f3, _ = st.columns([1, 1, 1, 4])
+    f1.button("👍 Correct", key=f"up{key}", on_click=rate, args=("up",))
+    f2.button("👎 Wrong", key=f"down{key}", on_click=rate, args=("down",))
+    f3.button("❓ Unsure", key=f"q{key}", on_click=rate, args=("unsure",))
+    if ss.get(f"fb_saved{key}"):
+        st.success(ss[f"fb_saved{key}"])
+    if ss.get(f"fb_open{key}"):
+        with st.form(f"fbform{key}"):
+            correct = st.selectbox("Correct disposition", DISPOSITIONS[::-1])
+            what = st.selectbox("What went wrong", ["disposition", "missed red flag", "false red flag", "extraction error",
+                                                    "patient message", "rationale"])
+            reason = st.text_input("Reason")
+            if st.form_submit_button("Submit 👎"):
+                ev.add_feedback({"rating": "down", "message": msg, "predicted": res.disposition,
+                                 "correct_disposition": correct, "what": what, "reason": reason,
+                                 "si": res.si_flag, "versions": res.versions})
+                ss[f"fb_open{key}"] = False
+                ss[f"fb_saved{key}"] = "Saved to the review queue and the regression set."
+                st.success(ss[f"fb_saved{key}"])
 
 
 # ---------------------------------------------------------------------------------- Triage (chat)
@@ -287,18 +289,19 @@ def render_assistant(turn: dict, idx: int, animate: bool = False) -> None:
         elif res is not None and turn.get("pending") and st.session_state.get("demo_mode") == "Test patients":
             st.markdown(f"<span class=pill>Asking questions · provisional {LABEL[res.disposition]} (not shown to the patient)</span>",
                         unsafe_allow_html=True)
-            with st.expander("Clinician view: facts, sources, rules, versions, cost", expanded=st.session_state.get("keep_open") == f"c{idx}"):
+            with st.expander("Clinician view: facts, sources, rules, versions, cost"):
                 st.session_state["triage_msg"] = turn["message"]
-                show_result(res, f"c{idx}")
+                show_result(res, f"c{idx}", feedback=False)
         elif res is not None and st.session_state.get("demo_mode") == "Test patients":
             exp = st.session_state.get("expected")
             ok = exp and RANK[res.disposition] >= RANK[exp]
             st.markdown(f"<div style='margin-top:6px'>{badge(res.disposition)}"
                         + (f" &nbsp; <span style='color:{MUTED}'>expected</span> {badge(exp)} {'✅' if res.disposition == exp else ('⬆️ over' if ok else '⚠️ under')}"
                            if exp else "") + "</div>", unsafe_allow_html=True)
-            with st.expander("Clinician view: facts, sources, rules, versions, cost", expanded=st.session_state.get("keep_open") == f"c{idx}"):
+            feedback_bar(res, f"c{idx}", turn.get("message", ""), inline=True)
+            with st.expander("Clinician view: facts, sources, rules, versions, cost"):
                 st.session_state["triage_msg"] = turn["message"]
-                show_result(res, f"c{idx}")
+                show_result(res, f"c{idx}", feedback=False)
 
 
 with tab_triage:

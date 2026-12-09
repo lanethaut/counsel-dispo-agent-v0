@@ -3,7 +3,7 @@
 # than the hold tier, routed to human review, and the patient gets the follow-up
 # question. The hold is released only when the fact is known, by re-triage.
 # Escalate-only. An emergency stays an emergency.
-version: 2026-12-09.3
+version: 2026-12-09.4   # .4: age_unknown_head_injury (NEXUS II needs the age; Lane, 2026-12-09)
 status: approved  # all entries approved by Lane Thaut, DO, 2026-12-09
 # Sources (audit 2026-12-09): pregnancy, ACOG PB 222 (2020); infant age, AAP febrile infant CPG (2021);
 # anticoagulant, ACEP mild TBI clinical policy (2023); immunosuppression, ASCO/IDSA (2018) and CDC/ACIP;
@@ -27,6 +27,14 @@ entries:
     hold_tier: SAME_DAY
     follow_up: "How old is your baby, in weeks or months?"
     if_resolved_yes: under 3 months with temperature >= 100.4F is EMERGENCY
+  - id: age_unknown_head_injury
+    fact: age_years
+    applies_to: head injury, age not given
+    triggers_any: [head injury]
+    hold_tier: SAME_DAY
+    follow_up: "How old are you?"
+    if_resolved_yes: 65 or older is a NEXUS II high-risk criterion (EMERGENCY); 18-64 goes on to the NEXUS II questions (config/head_injury.yaml)
+    source: "NEXUS II (Mower et al., J Trauma 2005); ACEP Clinical Policy, Mild TBI (2023)"
   - id: anticoagulant_unknown_head_injury
     fact: on_anticoagulant_or_antiplatelet
     applies_to: adult 65+ or age unknown, with head injury

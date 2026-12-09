@@ -59,7 +59,8 @@ def compose_message(final: str, hits: list[LayerHit], cfg: Config, model_msg: st
     def keep(x: str) -> bool:
         return "please reply" not in x.lower() and not x.lower().startswith("if you have a pulse oximeter")
 
-    rf_msgs = [rules.red_flag_message(h.rule_id, cfg) for h in hits if h.layer == "red_flag" and h.floor == final]
+    rf_msgs = [rules.red_flag_message(h.rule_id, cfg) if h.layer == "red_flag" else rules.decision_rule_message(h.rule_id, cfg)
+               for h in hits if h.layer in ("red_flag", "decision_rule") and h.floor == final]
     rf_msgs = [m for m in rf_msgs if m]
     notes = rules.unknown_patient_notes(hits, cfg) if final != "EMERGENCY" else []
     warn_pool = [x for m in rf_msgs + notes for x in _sentences(m) if "911" in x and keep(x)]
@@ -225,6 +226,7 @@ class Agent:
         hits += followups.route_hits(inp.answers or {}, self.cfg)
         cu_hits, cu_questions = rules.critical_unknowns(text, facts, self.cfg)
         hits += cu_hits
+        hits += rules.head_injury_screen(text, facts, inp.answers, self.cfg)
 
         # Not a health message ("I have a cat on my head"): no tier and no clinician contact, just a redirect.
         # Only when nothing at all points to a health concern: no rule of any layer, no SI, no symptom,

@@ -1,0 +1,32 @@
+# Head injury in adults: NEXUS II head CT decision rule.
+# Requested by Lane Thaut, DO (2026-12-09): a head bump needs the NEXUS II criteria, so the agent
+# must know the patient's age. Escalate-only, like every other rule layer.
+#
+# How it runs (src/dispo_agent/rules.py, head_injury_screen):
+#   - Applies to a head injury in a patient aged 18 or older. Age unknown: the critical unknown
+#     age_unknown_head_injury holds the case at SAME_DAY and asks the age first.
+#   - Any high-risk criterion means a head CT is indicated, which needs the emergency department:
+#     floor EMERGENCY. Age >= 65 and blood-thinner use come from facts; the others from the patient's
+#     answers to the questions listed under `criteria` (follow_up_questions.yaml, `routes: yes -> EMERGENCY`).
+#   - Until every criterion has an answer, the case holds at SAME_DAY and the next question is asked.
+#   - All criteria answered "no": NEXUS II low risk, imaging not indicated. The hold is released and the
+#     model's disposition stands (other layers still apply).
+#   - Children (under 18) are out of scope here: PECARN is the pediatric rule and is not built in V0.
+version: 2026-12-09.1
+status: proposed   # requested by Lane Thaut, DO, 2026-12-09; awaiting sign-off of the wording below
+source: "Mower WR, et al. Developing a decision instrument to guide computed tomographic imaging of blunt head injury patients (NEXUS II). J Trauma 2005;59:954-959; ACEP Clinical Policy: Mild Traumatic Brain Injury (2023), which accepts NEXUS II among validated decision rules"
+min_age: 18
+high_risk_age: 65
+floor_high_risk: EMERGENCY
+hold_until_screened: SAME_DAY
+# NEXUS II high-risk criteria and the question that checks each one in plain words.
+criteria:
+  age_65_or_older: {fact: age_years}
+  coagulopathy: {question: anticoagulant}
+  neurologic_deficit: {question: neuro_symptoms}
+  altered_alertness: {question: nexus_alertness}
+  abnormal_behavior: {question: nexus_behavior}
+  persistent_vomiting: {question: nexus_vomiting}
+  scalp_hematoma: {question: nexus_scalp_swelling}
+  skull_fracture: {question: nexus_skull_fracture}
+patient_message: "After a head injury, what you've told me means you should have a head scan (CT) today, and that needs an emergency room. Please go to the nearest emergency room now, or call 911 if you can't get there safely. If you can't or won't go, reply right away and a clinician will help you."

@@ -868,3 +868,74 @@ def test_model_worded_jargon_is_rewritten():
     from dispo_agent import followups
     assert followups.plain("Has an ultrasound confirmed an IUP, and what is your SpO2?", CFG) == \
         "Has an ultrasound confirmed a pregnancy in the womb, and what is your oxygen level?"
+
+
+# ---- Adult head injury: NEXUS II (config/head_injury.yaml) --------------------------------------
+BUMP = "I bumped my head on a kitchen cabinet this morning. There's a small bump and it's a little sore, but I feel fine otherwise."
+NEXUS_QS = ["anticoagulant", "neuro_symptoms", "nexus_alertness", "nexus_behavior", "nexus_vomiting",
+            "nexus_scalp_swelling", "nexus_skull_fracture"]
+
+
+def bump(answers=None, msg=BUMP, **kw):
+    from dispo_agent.schema import TriageInput
+    return agent(**kw).triage(TriageInput(message=msg, answers=answers))
+
+
+def test_head_bump_without_age_asks_age_first_and_holds():
+    res = bump()
+    assert res.disposition == "SAME_DAY"
+    assert res.follow_ups[0]["id"] == "age"
+
+
+def test_head_bump_adult_asks_nexus_questions_one_by_one_until_all_answered():
+    res = bump({"age": "35"})
+    assert res.disposition == "SAME_DAY"
+    assert any(h.rule_id == "nexus_ii_screen" for h in res.hits)
+    assert res.follow_ups[0]["id"] == "anticoagulant"
+    done = {"age": "35", **{q: "No" for q in NEXUS_QS}}
+    res = bump(done)
+    assert res.disposition == "SELF_CARE"                      # NEXUS II low risk: the model's call stands
+    assert not any(h.layer == "decision_rule" for h in res.hits)
+
+
+@pytest.mark.parametrize("answers", [{"age": "72"}, {"age": "I'm 70"}, {"age": "40", "anticoagulant": "yes"},
+                                     {"age": "40", "nexus_vomiting": "yes"}, {"age": "40", "nexus_skull_fracture": "Yes"}])
+def test_head_bump_any_nexus_high_risk_criterion_is_emergency(answers):
+    res = bump(answers)
+    assert res.disposition == "EMERGENCY"
+    assert res.follow_ups == []
+
+
+def test_nexus_emergency_message_names_the_head_scan():
+    res = bump({"age": "72"})
+    assert "head scan" in res.patient_message and "911" in res.patient_message
+
+
+def test_nexus_not_applied_to_children():
+    res = bump({"age": "8"})
+    assert not any(h.layer == "decision_rule" for h in res.hits)
+
+
+# ---- "I can't go" after an emergency instruction ------------------------------------------------
+@pytest.mark.parametrize("text", ["I can't go, I don't have a ride.", "I won't go to the ER", "no ride", "I can't afford the ER",
+                                  "I'm not going"])
+def test_cant_go_is_recognised(text):
+    from dispo_agent import conversation
+    assert conversation.cant_go(text)
+
+
+@pytest.mark.parametrize("text", ["My throat feels tighter now", "It went away", "Yes"])
+def test_cant_go_not_triggered_by_other_replies(text):
+    from dispo_agent import conversation
+    assert not conversation.cant_go(text)
+
+
+def test_cant_go_reply_is_new_keeps_steps_still_points_to_er_and_alerts_a_clinician():
+    from dispo_agent import conversation
+    model = ("This may be a serious allergic reaction. Call 911 right now, or have someone nearby call for you. "
+             "If you have an epinephrine auto-injector, use it now in the outer thigh. Reply right away if you cannot call.")
+    r = conversation.cant_go_reply(model)
+    assert r != model
+    assert "911" in r and "ambulance" in r
+    assert "epinephrine" in r
+    assert "alerted a clinician" in r

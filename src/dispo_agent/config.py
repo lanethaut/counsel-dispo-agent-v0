@@ -20,6 +20,7 @@ FILES = {
     "followups": "follow_up_questions.yaml",
     "models": "models.yaml",
     "resolving": "resolving_red_flags.yaml",
+    "head_injury": "head_injury.yaml",
 }
 
 

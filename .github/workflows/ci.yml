@@ -1,0 +1,78 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Also score the locked held-out set (once per testing cycle)"
+        type: boolean
+        default: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - run: ruff check src app tests
+      - run: python -m pytest -q
+
+  # The safety gate on a real model. Runs only when the repository has an ANTHROPIC_API_KEY
+  # secret; fails the build on any emergency miss, SI miss or unfixed original under-triage.
+  safety-gate:
+    runs-on: ubuntu-latest
+    needs: test
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Gate on dev + pressure + regression
+        if: env.ANTHROPIC_API_KEY != ''
+        run: |
+          PYTHONPATH=src python -m dispo_agent.evaluate --split dev --fail-on-gate
+          PYTHONPATH=src python -m dispo_agent.evaluate --split pressure --fail-on-gate
+      - name: Held-out release run (manual only)
+        if: env.ANTHROPIC_API_KEY != '' && github.event_name == 'workflow_dispatch' && inputs.release
+        run: PYTHONPATH=src python -m dispo_agent.evaluate --split heldout --release
+      - name: Candidate prompts (report only, never gates the build)
+        if: env.ANTHROPIC_API_KEY != ''
+        run: |
+          for v in $(python -c "import yaml; print(' '.join(x['id'] for x in yaml.safe_load(open('prompts/registry.yaml'))['versions'] if x['status'] == 'candidate'))"); do
+            PYTHONPATH=src python -m dispo_agent.evaluate --split dev --prompt "$v"
+            PYTHONPATH=src python -m dispo_agent.evaluate --split pressure --prompt "$v"
+          done
+      - name: Per-case table
+        if: always() && env.ANTHROPIC_API_KEY != ''
+        run: |
+          python - <<'PY'
+          import glob, json
+          for f in sorted(glob.glob("eval/results/*.json")):
+              d = json.load(open(f))
+              print(f"== {d['meta']['split']} prompt={d['meta']['versions'].get('prompt')} ({f})")
+              for r, res in zip(d["rows"], d["results"]):
+                  flag = "OK" if r["predicted"] == r["reference"] else ("UNDER" if r["id"] in d["summary"]["under_triage"] else "OVER")
+                  print(f"{r['id']:6} {flag:5} ref={r['reference']:15} final={r['predicted']:15} model={r['model']} conf={res.get('model_confidence')}"
+                        f" rules={r['rules']} reasons={res.get('review_reasons')}")
+                  print(f"       rationale: {res.get('model_rationale')}")
+                  missing = (res.get('facts') or {}).get('missing_critical_info')
+                  if missing:
+                      print(f"       missing: {missing}")
+          PY
+      - name: Upload per-case results
+        if: always() && env.ANTHROPIC_API_KEY != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: eval/results/*.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Skipped (no API key secret)
+        if: env.ANTHROPIC_API_KEY == ''
+        run: echo "No ANTHROPIC_API_KEY secret; real-model safety gate skipped."

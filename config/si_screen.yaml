@@ -2,7 +2,7 @@
 # message at every age; this file sets who is asked the structured screening questions.
 
 version: 2026-12-09.1
-approved_by: Lane Thaut, MD
+approved_by: Lane Thaut, DO
 approved_on: 2026-12-09
 structured_screen_min_age: 12
 

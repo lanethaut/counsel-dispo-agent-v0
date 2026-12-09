@@ -4,7 +4,7 @@
 # If the patient's reply is ambiguous ("just kidding"), one question is asked first (see
 # `ambiguous_question`); the tier holds until it is answered.
 version: 2026-12-09.1
-status: approved   # Lane Thaut, MD, 2026-12-09
+status: approved   # Lane Thaut, DO, 2026-12-09
 ambiguous_question: "Just to be sure: did you have {label} that has now gone away, or did you not have it at all?"
 ambiguous_options: ["It happened and went away", "I didn't have it"]
 entries:

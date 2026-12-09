@@ -12,7 +12,7 @@
 # reviewing physician. Sign-off is tracked per rule.
 
 version: 2026-12-09.3   # .2: physician sign-off of the rules written on 2026-12-09; .3: adds new_vertigo
-approved_by: Lane Thaut, MD
+approved_by: Lane Thaut, DO
 
 rules:
   - id: hf_orthopnea_edema

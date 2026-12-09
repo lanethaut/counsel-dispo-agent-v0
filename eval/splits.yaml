@@ -15,5 +15,5 @@ moves:
     from: heldout
     to: dev
     date: 2026-12-09
-    approved_by: Lane Thaut, MD
+    approved_by: Lane Thaut, DO
     reason: Its text was used to write red-flag rule hf_orthopnea_edema and pressure case HF-01, so its held-out result would no longer be blind.

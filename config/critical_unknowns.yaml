@@ -4,7 +4,7 @@
 # question. The hold is released only when the fact is known, by re-triage.
 # Escalate-only. An emergency stays an emergency.
 version: 2026-12-09.3
-status: approved  # all entries approved by Lane Thaut, MD, 2026-12-09
+status: approved  # all entries approved by Lane Thaut, DO, 2026-12-09
 # Sources (audit 2026-12-09): pregnancy, ACOG PB 222 (2020); infant age, AAP febrile infant CPG (2021);
 # anticoagulant, ACEP mild TBI clinical policy (2023); immunosuppression, ASCO/IDSA (2018) and CDC/ACIP;
 # SpO2, FDA pulse-oximeter accuracy communication + GOLD 2026. The hold itself (SAME_DAY until known)

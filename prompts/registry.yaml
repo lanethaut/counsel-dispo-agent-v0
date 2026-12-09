@@ -4,7 +4,7 @@ versions:
   file: triage-v1.md
   status: live
   parent: null
-  author: Claude (drafted for Lane Thaut, MD)
+  author: Claude (drafted for Lane Thaut, DO)
   created: 2026-12-09
   approved_by: null
   note: First version, written from triage criteria; no evaluation messages in the
@@ -13,7 +13,7 @@ versions:
   file: triage-v2.md
   status: candidate
   parent: triage-v1
-  author: Claude (for Lane Thaut, MD)
+  author: Claude (for Lane Thaut, DO)
   created: '2026-12-09'
   approved_by: null
   note: 'Dec 9 Haiku eval: SI ''unclear'' only with quoted evidence; every model-listed

@@ -154,7 +154,7 @@ def test_registry_candidate_and_gate(tmp_path):
     assert reg.get(vid)["status"] == "candidate" and reg.live == "triage-v1"
     with pytest.raises(ValueError):
         reg.approve_and_promote(vid, "Lane", {"passed": False, "failures": ["x"]}, "should fail")
-    reg.approve_and_promote(vid, "Lane Thaut, MD", {"passed": True}, "ok")
+    reg.approve_and_promote(vid, "Lane Thaut, DO", {"passed": True}, "ok")
     assert Registry(tmp_path).live == vid
     actions = [h["action"] for h in reg.history()]
     assert actions[-2:] == ["create_candidate", "approve_and_promote"]

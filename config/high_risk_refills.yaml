@@ -3,7 +3,7 @@
 # versioned with an approver like the other clinical config.
 
 version: 2026-12-09.1
-approved_by: Lane Thaut, MD
+approved_by: Lane Thaut, DO
 approved_on: 2026-12-09
 min_disposition_if_out_today: URGENT_ESCALATION/SAME_DAY
 

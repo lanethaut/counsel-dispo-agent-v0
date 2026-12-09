@@ -13,7 +13,7 @@
 # bp mmHg, spo2 %, glucose mg/dL. A missing value is "unknown", never "normal".
 
 version: 2026-12-09.5
-approved_by: Lane Thaut, MD
+approved_by: Lane Thaut, DO
 approved_on: 2026-12-08
 population: adult unless a rule or section says otherwise (see pediatric)
 
@@ -84,7 +84,7 @@ clinician_review:
 
 emergency:
   status: approved
-  approved_by: Lane Thaut, MD
+  approved_by: Lane Thaut, DO
   approved_on: 2026-12-09
   min_disposition: URGENT_ESCALATION/EMERGENCY
   rules:
@@ -103,7 +103,7 @@ emergency:
 
 pediatric:   # under 18
   status: approved
-  approved_by: Lane Thaut, MD
+  approved_by: Lane Thaut, DO
   approved_on: 2026-12-09
   min_disposition: ASYNC_PHYSICIAN   # any abnormal pediatric vital routes to a clinician, never SELF_CARE (same floor as adults; confirmed by Lane, 2026-12-09)
   policy: any_abnormal_vital_routes_to_clinician
@@ -116,7 +116,7 @@ pediatric:   # under 18
   # American Red Cross PALS 2025 reference card, "Normal Pediatric Vital Signs".
   tachycardia_for_age:
     status: approved
-    approved_by: Lane Thaut, MD
+    approved_by: Lane Thaut, DO
     approved_on: 2026-12-09
     source: "American Red Cross PALS 2025 Reference Card, Pediatric Systematic Assessment (Normal Pediatric Vital Signs, awake)"
     bands:
@@ -130,7 +130,7 @@ pediatric:   # under 18
   # EMERGENCY when it comes with associated symptoms.
   tachycardia_emergency:
     status: approved
-    approved_by: Lane Thaut, MD
+    approved_by: Lane Thaut, DO
     approved_on: 2026-12-09
     min_disposition: URGENT_ESCALATION/EMERGENCY
     when_tachycardic_for_age_and_any_of:

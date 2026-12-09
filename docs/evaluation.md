@@ -3,7 +3,7 @@
 ## How the right answer was decided
 
 - **The provided labels are not the answer key.** They come from the existing workflow, and 15 of 50 disagree with clinical review (see [current-state.md](current-state.md)). Grading against them would reward under-triaging a subarachnoid hemorrhage.
-- **Reference standard:** a physician (Lane Thaut, MD) read every message and assigned one of four dispositions (`EMERGENCY`, `SAME_DAY`, `ASYNC_PHYSICIAN`, `SELF_CARE`) and a self-harm flag, each with a one-line rationale anchored to standard criteria (thunderclap headache, cauda equina, FAST/TIA, preeclampsia severe features, pediatric dehydration signs and so on). File: [`eval/reference_labels.csv`](../eval/reference_labels.csv).
+- **Reference standard:** a physician (Lane Thaut, DO) read every message and assigned one of four dispositions (`EMERGENCY`, `SAME_DAY`, `ASYNC_PHYSICIAN`, `SELF_CARE`) and a self-harm flag, each with a one-line rationale anchored to standard criteria (thunderclap headache, cauda equina, FAST/TIA, preeclampsia severe features, pediatric dehydration signs and so on). File: [`eval/reference_labels.csv`](../eval/reference_labels.csv).
 - **The existing workflow is scored as a baseline** against the same reference.
 - **Limitation:** one reviewing physician. The next step is blinded double review by a second clinician on the disputed and borderline rows, with inter-rater agreement reported.
 

@@ -20,7 +20,7 @@
 
 version: 2026-12-09.6
 status: approved
-approved_by: Lane Thaut, MD
+approved_by: Lane Thaut, DO
 approved_on: 2026-12-09   # all questions signed off; v.5 splits bundled questions into one thing each, same content
 max_questions: 3
 
@@ -53,7 +53,7 @@ questions:
     answer: {type: yes_no}
     sets_fact: {pregnancy_status: {"no": not_applicable}}
     gates: pregnancy_status
-    source: "Gate for pregnancy_status (ACOG Practice Bulletin 222, 2020); inclusive wording per Lane (MD), 2026-12-09"
+    source: "Gate for pregnancy_status (ACOG Practice Bulletin 222, 2020); inclusive wording per Lane Thaut, DO, 2026-12-09"
   - id: pregnancy_status
     question: "Are you pregnant, or have you given birth in the last 6 weeks?"
     answer:

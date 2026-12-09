@@ -428,11 +428,16 @@ with tab_triage:
         if conversation.withhold_tier(r, bool(turn.get("question"))):
             # Questions still open: no tier or plan yet, only the question and a safety net.
             held = conversation.pending_message(r.patient_message, first=not (last and last.get("pending")),
-                                                include_net=not net_shown or conversation.new_alarm(r, last_res))
+                                                include_net=not net_shown or conversation.new_alarm(r, last_res),
+                                                turn=sum(1 for t in ss["chat"][:-1] if t.get("pending")))
             if "text" not in turn:
                 turn["text"] = held
             elif r.patient_message and r.patient_message in turn["text"]:
-                turn["text"] = turn["text"].replace(r.patient_message, held).replace("Thanks for telling me. Thanks", "Thanks")
+                # An acknowledgement is already there ("Thanks for letting me know."): no second opener.
+                rest = held
+                for o in (conversation.PENDING_OPENER, *conversation.FOLLOW_UP_OPENERS):
+                    rest = rest.removeprefix(o).strip()
+                turn["text"] = turn["text"].replace(r.patient_message, rest).strip()
             turn["pending"] = True
         elif (r is not None and net_shown and r.disposition != "EMERGENCY" and not r.si_flag
               and not conversation.new_alarm(r, last_res)):

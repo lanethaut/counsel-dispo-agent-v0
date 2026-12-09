@@ -104,13 +104,28 @@ def drop_repeat_net(text: str) -> str:
     return " ".join(kept) if kept else text
 
 
-def pending_message(full_message: str, first: bool = True, include_net: bool = True) -> str:
+# Follow-up openers rotate so the chat doesn't repeat itself turn after turn.
+FOLLOW_UP_OPENERS = (
+    "Got it, thank you.",
+    "Thanks, that helps.",
+    "Okay, good to know.",
+    "Thank you. Just a little more.",
+    "That's helpful, thanks.",
+)
+
+
+def follow_up_opener(turn: int) -> str:
+    """A short, natural acknowledgement for the n-th follow-up turn (1 = the first after the opener)."""
+    return FOLLOW_UP_OPENERS[(max(turn, 1) - 1) % len(FOLLOW_UP_OPENERS)]
+
+
+def pending_message(full_message: str, first: bool = True, include_net: bool = True, turn: int = 1) -> str:
     """What the patient sees while follow-up questions are still open: no tier and no
     plan yet, only an opener and the safety net. A 911 warning already in the full message (e.g. the
     'may be an emergency' note for breathlessness) is kept word for word; otherwise a default net."""
     sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s+", full_message or "") if x.strip()]
     net = next((x for x in sentences if "911" in x and "before then" not in x and not x.lower().startswith(("please call 911", "call 911 or go to the nearest emergency room now"))), None)
-    opener = PENDING_OPENER if first else "Thanks. One more question."
+    opener = PENDING_OPENER if first else follow_up_opener(turn)
     return " ".join([opener, net or PENDING_NET]) if include_net else opener
 
 

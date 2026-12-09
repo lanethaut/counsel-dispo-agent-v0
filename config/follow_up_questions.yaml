@@ -18,15 +18,35 @@
 # guidelines > Cochrane/RCTs/UpToDate > tertiary). `source` names the guideline the question
 # draws on; it is the reason the answer can change acuity.
 
-version: 2026-12-09.5
+version: 2026-12-09.6
 status: approved
 approved_by: Lane Thaut, MD
 approved_on: 2026-12-09   # all questions signed off; v.5 splits bundled questions into one thing each, same content
 max_questions: 3
 
+# A "yes" to a red-flag question goes straight to EMERGENCY (found in clinician testing: a patient answered "yes" to
+# "severe headache, vision changes, upper belly pain…?" and was asked another question instead of
+# being sent to the ER). Library questions do this with `routes`. Questions the model words itself
+# are matched on these terms: a plain "yes" to a question naming any of them is an emergency answer.
+# The question is not matched when it asks about improvement ("has the chest pain gone away?").
+red_flag_answer_terms:
+  terms:
+    - {pattern: "severe headache|worst headache|thunderclap", source: "ACOG Practice Bulletin 222 (2020), preeclampsia severe features; ACEP Clinical Policy, Acute Headache (2019)"}
+    - {pattern: "vision (change|loss|problem)|changes? (in|to) (your )?vision|blurr(y|ed) vision|double vision|seeing spots|lost vision", source: "ACOG Practice Bulletin 222 (2020); 2026 AHA/ASA Acute Ischemic Stroke Guideline"}
+    - {pattern: "upper (belly|abdominal|stomach) pain|right upper|epigastric", source: "ACOG Practice Bulletin 222 (2020), preeclampsia severe features"}
+    - {pattern: "trouble breathing|difficulty breathing|hard to breathe|can'?t breathe|short of breath at rest|shortness of breath at rest|struggling to breathe", source: "2022 AHA/ACC/HFSA Heart Failure Guideline; GOLD 2026"}
+    - {pattern: "chest (pain|pressure|tightness)", source: "2021 AHA/ACC Chest Pain Guideline"}
+    - {pattern: "faint(ed|ing)?|passed out|pass out|lost consciousness|blacked out", source: "2017 ACC/AHA/HRS Syncope Guideline"}
+    - {pattern: "weakness|numbness|face droop|facial droop|trouble speaking|slurred speech|trouble talking", source: "2026 AHA/ASA Acute Ischemic Stroke Guideline"}
+    - {pattern: "confus(ed|ion)|seizure", source: "ACOG Practice Bulletin 222 (2020), eclampsia; 2026 AHA/ASA Acute Ischemic Stroke Guideline"}
+    - {pattern: "swelling of (the |your )?(lips|tongue|throat)|throat (closing|swelling)", source: "AAAAI/ACAAI Anaphylaxis Practice Parameter Update (2023)"}
+    - {pattern: "heavy bleeding|soaking (a|one|through)|vomiting blood|coughing (up )?blood|blood in (your )?vomit|black,? tarry", source: "ACOG Practice Bulletin 183 (2017), postpartum hemorrhage; ACG Upper GI Bleeding Guideline (2021)"}
+    - {pattern: "blue lips|lips (look|turn(ed)?) blue|stiff neck", source: "AHA/ARC First Aid Guidelines (2024); IDSA bacterial meningitis guideline (2004)"}
+  not_if: "better|improv|gone|went away|resolved|stopped|no longer"
+
 questions:
   # ---- Critical unknowns (config/critical_unknowns.yaml). Asked first. ----
-  # Inclusive gate (Lane, Dec 9): never ask someone who says they are male about pregnancy; when sex
+  # Inclusive gate: never ask someone who says they are male about pregnancy; when sex
   # is unknown, ask about a uterus first and ask about pregnancy only if the answer is yes.
   - id: has_uterus
     question: "Do you have a uterus?"
@@ -73,7 +93,7 @@ questions:
     order: 2
     source: "FDA Pulse Oximeters for Medical Purposes draft guidance (Jan 2025) and safety communication on accuracy limits, including darker skin pigmentation"
 
-  # ---- Breathlessness set (Lane, Dec 9). Asked together with the SpO2 question whenever the
+  # ---- Breathlessness set. Asked together with the SpO2 question whenever the
   #      spo2_unknown_breathlessness hold fires, in `order`. `routes` maps an answer to a floor.
   #      EMERGENCY here is the usual soft stop: the patient is urged to go and told to reply if
   #      they can't or won't, and the case never drops below SAME_DAY.
@@ -118,20 +138,24 @@ questions:
   - id: breathing_at_rest
     question: "Are you short of breath while resting or while talking?"
     answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
     sets_fact: {associated.difficulty_breathing: {"yes": true}}
     source: "2022 AHA/ACC/HFSA Heart Failure Guideline; GOLD 2026 Report (exacerbation severity)"
   - id: chest_pain_now
     question: "Do you have chest pain, pressure or tightness right now?"
     answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
     sets_fact: {associated.chest_pain: {"yes": true}}
     source: "2021 AHA/ACC Guideline for the Evaluation and Diagnosis of Chest Pain"
   - id: sudden_onset
     question: "Did this start suddenly, over seconds to a minute?"
     answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
     source: "ACEP Clinical Policy, Acute Headache (2019): sudden-onset severe headache"
   - id: neuro_symptoms
     question: "Do you have any new weakness, numbness, face drooping, trouble speaking, or change in vision?"
     answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
     source: "2026 AHA/ASA Guideline for the Early Management of Patients With Acute Ischemic Stroke"
   - id: temperature
     question: "What is the highest temperature you measured, and when?"
@@ -146,6 +170,7 @@ questions:
   - id: upper_tract_uti
     question: "Do you have a fever, chills, or pain in your back or side?"
     answer: {type: yes_no}
+    routes: {"yes": SAME_DAY}
     source: "IDSA guideline on complicated urinary tract infections (2025)"
   - id: child_hydration
     question: "How many wet diapers (or times peeing) has your child had in the last 24 hours?"
@@ -161,6 +186,7 @@ questions:
   - id: airway_swelling
     question: "Is there any swelling of the lips, tongue or throat, or trouble breathing or swallowing?"
     answer: {type: yes_no}
+    routes: {"yes": EMERGENCY}
     sets_fact: {associated.difficulty_breathing: {"yes": true}}
     source: "AAAAI/ACAAI Anaphylaxis Practice Parameter Update (2023)"
   - id: worsening

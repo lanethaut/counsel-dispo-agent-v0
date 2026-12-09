@@ -236,6 +236,11 @@ def route_hits(answers: dict[str, str], cfg: Config) -> list[LayerHit]:
     lib, hits = library(cfg), []
     for qid, raw in (answers or {}).items():
         q = lib.get(qid)
+        if not q and qid.startswith("other:") and _yes_no(str(raw)) == "yes":
+            term = red_flag_term(qid.removeprefix("other:"), cfg)
+            if term:
+                hits.append(LayerHit("follow_up", qid, "EMERGENCY", f"patient said yes to a red-flag question ({term})", str(raw)))
+            continue
         if not q or not q.get("routes") or not raw:
             continue
         key = _choice(raw, q) if q["answer"]["type"] == "choice" else _yes_no(raw)
@@ -243,6 +248,18 @@ def route_hits(answers: dict[str, str], cfg: Config) -> list[LayerHit]:
         if floor:
             hits.append(LayerHit("follow_up", qid, floor, "patient answer", str(raw)))
     return hits
+
+
+def red_flag_term(question: str, cfg: Config) -> str | None:
+    """The red-flag term a model-worded question asks about, if any (red_flag_answer_terms)."""
+    spec = cfg["followups"].get("red_flag_answer_terms") or {}
+    if spec.get("not_if") and re.search(spec["not_if"], question, re.I):
+        return None
+    for t in spec.get("terms", []):
+        m = re.search(t["pattern"], question, re.I)
+        if m:
+            return m.group(0)
+    return None
 
 
 def answer_options(q: dict[str, Any]) -> list[str]:

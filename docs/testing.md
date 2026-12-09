@@ -4,7 +4,7 @@ The agent is tested at three levels. Each level answers a different question.
 
 | Level | Question it answers | Calls the model? | Where | When it runs |
 |---|---|---|---|---|
-| 1. Safety-layer tests | Does the code around the model always behave safely, whatever the model says? | No (scripted model outputs) | `tests/test_safety.py`, 108 tests | Every push and pull request (CI) |
+| 1. Safety-layer tests | Does the code around the model always behave safely, whatever the model says? | No (scripted model outputs) | `tests/test_safety.py`, 118 tests | Every push and pull request (CI) |
 | 2. Real-model safety gate | Does the whole agent route the dev and pressure sets without a safety miss? | Yes | `src/dispo_agent/evaluate.py --fail-on-gate` | Every push and pull request when the repo has an API key (CI) |
 | 3. Held-out release run | How does the agent do on messages nobody tuned against? | Yes | `evaluate.py --split heldout --release` | Once per testing cycle, by hand |
 
@@ -23,6 +23,7 @@ These tests replace the model with scripted outputs, including wrong, low-confid
 | **Critical unknowns** | A missing fact that could change acuity (pregnancy status, infant age with fever, anticoagulant with head injury, immunosuppression with fever, SpO2 with breathlessness) holds the case at SAME_DAY until it's known, then releases or escalates on the answer. No answer keeps the hold. | `test_critical_unknown_pregnancy_holds_and_releases`, `test_history_fills_pregnancy_status`, `test_spo2_unknown_breathlessness_soft_hold`, `test_no_answer_keeps_critical_hold`, `test_pregnancy_answer_releases_or_escalates` |
 | **The one de-escalation** | A model EMERGENCY based only on an unknown SpO2 is capped at SAME_DAY with an ER offer. Any emergency feature, or an answer like breathless at rest, cancels the cap. | `test_spo2_unknown_caps_model_emergency_with_soft_stop`, `test_cap_cancelled_by_emergency_feature_or_answer`, `test_breathless_at_rest_answer_with_typo_escalates` |
 | **Follow-up questions** | At most 3 questions, in the set order. None on an emergency. Model-listed gaps become questions, not a higher tier. Answers re-run triage. Tap-to-answer presets are always understood, and an unreadable answer is re-asked once, then handed to a clinician. Every question asks one thing: bundled model-worded and library questions are split. Pediatric questions go only to children. The conditional 911 safety net is said once per conversation, and again only if a new red flag appears. | `test_breathless_asks_dyspnea_set_in_order_max_three`, `test_no_questions_for_emergency`, `test_model_gaps_become_questions_not_a_higher_tier`, `test_answers_*`, `test_unreadable_answer_is_flagged_for_reask`, `test_every_tappable_answer_is_understood`, `test_reask_never_stacks_and_hands_off_after_one_retry`, `test_bundled_model_question_is_split_and_the_tier_is_held`, `test_library_questions_ask_one_thing_each`, `test_adult_with_nausea_is_never_asked_a_pediatric_question`, `test_child_with_vomiting_gets_the_hydration_questions_one_at_a_time`, `test_safety_net_is_said_once_unless_a_new_red_flag_appears` |
+| **A yes to a red-flag question** | Any yes/no follow-up that names a red flag (library or model-worded) routes a "yes" straight to EMERGENCY with the ER message. Questions about improvement are not treated as red-flag questions. Follow-up openers vary turn to turn. | `test_yes_to_a_model_worded_red_flag_question_is_an_emergency`, `test_yes_to_a_library_red_flag_question_is_an_emergency`, `test_every_library_yes_no_question_naming_a_red_flag_routes_to_the_er`, `test_improvement_questions_are_not_red_flag_questions`, `test_follow_up_openers_vary_turn_to_turn` |
 | **Provenance: no invented numbers** | Every vital the agent keeps carries the patient's own words. A vital the model reports without a source is dropped. An age ("I'm 74") is never read as an SpO2. A patient reply never states a number the patient didn't give. Asked "where did that come from?", the agent quotes the source or says it has none. | `test_model_vital_without_a_source_is_dropped`, `test_every_kept_vital_carries_a_verbatim_quote`, `test_spo2_answer_*`, `test_patient_message_never_states_a_number_the_patient_did_not_give`, `test_provenance_answer_quotes_the_source_or_admits_none` |
 | **Corrections vs status changes** | "I typed it wrong" re-triages on the corrected facts, and a drop from EMERGENCY is held for a clinician. "It went away" is a status change and never lowers the tier. Retracted text reaches the model only marked as retracted. | `test_correction_vs_status_change`, `test_correction_downgrade_from_emergency_holds_for_a_clinician`, `test_retracted_text_reaches_the_model_only_as_retracted`, `test_status_change_does_not_lower_the_tier` |
 | **Red flags that resolve** | Chest pain, TIA symptoms or fainting that went away stay EMERGENCY, with a sourced explanation. An ambiguous "jk" or "nvm" gets one clarifying question instead of a guess. | `test_ambiguous_replies_are_asked_not_guessed`, `test_resolved_red_flag_reply_explains_why_with_a_cited_entry`, `test_resolving_entries_cover_*`, `test_every_resolving_entry_is_sourced`, `test_ambiguous_answer_is_read` |
@@ -33,7 +34,7 @@ These tests replace the model with scripted outputs, including wrong, low-confid
 | **Evaluation integrity** | The held-out set can't be loaded without `--release`. The gates run end to end on the pressure set. A candidate prompt can't be promoted without passing the gate. | `test_heldout_locked`, `test_pressure_set_gates_with_mock`, `test_registry_candidate_and_gate`, `test_eval_case_checks_name_each_test` |
 
 ```bash
-python -m pytest            # all 108
+python -m pytest            # all 118
 python -m pytest -k spo2    # one area
 ```
 
@@ -88,5 +89,6 @@ The reviewing physician used the demo's *Test patients* mode and free-typed mess
 - A man was asked whether he was pregnant. → Pregnancy-question tests.
 - The tier showed while follow-up questions were still open. → No-tier-while-asking test.
 - Chronic nausea got four questions in one sentence, an adult was asked about wet diapers, and the 911 reminder repeated on every reply. → One-thing-per-question, pediatric-only and safety-net-once tests.
+- A patient answered "yes" to a question listing preeclampsia warning signs and was not sent to the ER. → Red-flag-yes tests.
 
 The same cycle scales to a clinician group with blinded double review. See [design.md](design.md#evaluation).

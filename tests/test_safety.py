@@ -714,3 +714,50 @@ def test_safety_net_is_said_once_unless_a_new_red_flag_appears():
     assert not conversation.new_alarm(r, r)
     e = run("Crushing chest pressure into my left arm, sweaty.", disposition="EMERGENCY")
     assert conversation.new_alarm(e, r)
+
+
+# ---- A "yes" to a red-flag question goes to the ER (found in clinician testing) -------------------------------
+PREE_Q = "Have you had any severe headache, vision changes, upper belly pain, sudden swelling, or trouble breathing?"
+
+
+def test_yes_to_a_model_worded_red_flag_question_is_an_emergency():
+    from dispo_agent.schema import TriageInput
+    f = empty_facts()
+    f["sex"], f["pregnancy_status"], f["age_years"] = "female", "pregnant", 31
+    f["missing_critical_info"] = [{"fact": "preeclampsia signs", "why": "severe features", "gap_type": "other", "question": PREE_Q}]
+    a = agent(disposition="SAME_DAY", facts=f)
+    first = a.triage(TriageInput(message="I'm 32 weeks pregnant and my feet are swollen."))
+    assert first.disposition != "EMERGENCY" and any(q["question"] == PREE_Q for q in first.follow_ups)
+    r = a.triage(TriageInput(message="I'm 32 weeks pregnant and my feet are swollen.", answers={"other:" + PREE_Q: "yes"}))
+    assert r.disposition == "EMERGENCY" and not r.follow_ups and "911" in r.patient_message
+    no = a.triage(TriageInput(message="I'm 32 weeks pregnant and my feet are swollen.", answers={"other:" + PREE_Q: "no"}))
+    assert no.disposition != "EMERGENCY"
+
+
+@pytest.mark.parametrize("qid", ["breathing_at_rest", "chest_pain_now", "sudden_onset", "neuro_symptoms",
+                                 "airway_swelling", "dyspnea_red_flags"])
+def test_yes_to_a_library_red_flag_question_is_an_emergency(qid):
+    from dispo_agent import followups
+    hits = followups.route_hits({qid: "yes"}, CFG)
+    assert hits and hits[0].floor == "EMERGENCY"
+    assert not followups.route_hits({qid: "no"}, CFG)
+
+
+def test_every_library_yes_no_question_naming_a_red_flag_routes_to_the_er():
+    from dispo_agent import followups
+    for q in followups.library(CFG).values():
+        if q["answer"]["type"] == "yes_no" and followups.red_flag_term(q["question"], CFG):
+            assert (q.get("routes") or {}).get("yes") == "EMERGENCY", q["id"]
+
+
+def test_improvement_questions_are_not_red_flag_questions():
+    from dispo_agent import followups
+    assert followups.red_flag_term("Has the chest pain gone away?", CFG) is None
+    assert not followups.route_hits({"other:Has the trouble breathing gotten better?": "yes"}, CFG)
+    assert followups.route_hits({"other:Do you have any chest pain?": "yeah"}, CFG)[0].floor == "EMERGENCY"
+
+
+def test_follow_up_openers_vary_turn_to_turn():
+    from dispo_agent import conversation
+    openers = [conversation.pending_message("", first=False, include_net=False, turn=n) for n in range(1, 4)]
+    assert len(set(openers)) == 3 and not any("One more question" in o for o in openers)

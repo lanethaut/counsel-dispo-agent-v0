@@ -1,6 +1,6 @@
 # Counsel Dispo Agent
 
-A AI system that reads an incoming asynchronous patient message and decides how it should be routed: its **disposition**. Built for the Counsel Health *Physician AI Engineer* position interview.
+An AI system that reads an incoming asynchronous patient message and decides how it should be routed: its **disposition**. Built for the Counsel Health *Physician AI Engineer* position interview.
 
 **All data here is synthetic.** No real patient data is used, uploaded or referenced anywhere.
 

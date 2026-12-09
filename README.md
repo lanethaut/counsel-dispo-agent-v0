@@ -29,6 +29,7 @@ A lightweight AI system that reads an incoming asynchronous patient message and 
 | Frame the problem, scope a V0, tradeoffs | [docs/design.md](docs/design.md): goal, approach and tradeoffs, disposition design, scope of V0 |
 | Build a working V0 | `src/dispo_agent/`, `config/`, `prompts/`, demo in `app/` |
 | Evaluation: how the right answer was decided, and the score | [docs/evaluation.md](docs/evaluation.md), [`eval/reference_labels.csv`](eval/reference_labels.csv), [per-case results](eval/results/2026-12-09_haiku_triage-v1.md) |
+| Testing: unit tests, safety gates, eval sets, CI | [docs/testing.md](docs/testing.md) |
 | Live demo | `streamlit run app/streamlit_app.py` (below) |
 | What I'd do next | [Next steps](#next-steps) |
 
@@ -61,7 +62,7 @@ The model is pluggable ([`config/models.yaml`](config/models.yaml)): Claude Haik
 
 ```
 data/             The provided synthetic dataset (50 messages)
-docs/             Current-state audit, design, evaluation
+docs/             Current-state audit, design, evaluation, testing
 src/dispo_agent/  Pipeline, rule layer, model client, follow-ups, evaluation harness
 config/           Clinician-owned, versioned rules and thresholds, each value with its source
 prompts/          Versioned prompts, the live-version registry and the change log
@@ -78,7 +79,10 @@ Every clinical value in `config/` cites its source, in the order FDA label, CDC/
 - **Approved by the reviewing physician:** the red-flag registry, vital thresholds, self-harm screen, critical unknowns, follow-up questions, immunosuppression, high-risk refills, resolving red flags, the reference labels and the pressure set.
 - **Draft, not wired into V0 routing:** location and licensure (`jurisdiction_rules.yaml`, owned by compliance) and the post-response safety net (`safety_net_criteria.yaml`).
 
-## CI
+## Testing and CI
+
+Three levels, detailed in [docs/testing.md](docs/testing.md): 102 offline safety-layer tests, a real-model safety gate on the dev and pressure sets, and a once-per-cycle held-out release run.
+
 
 Every push and pull request runs lint and the tests. When the repository has an `ANTHROPIC_API_KEY` secret, a second job runs the real model on the dev and pressure sets and fails the build on any emergency miss, self-harm miss or unfixed original under-triage. Candidate prompts are scored alongside but never gate. The held-out set runs only from a manual dispatch with `release` checked.
 

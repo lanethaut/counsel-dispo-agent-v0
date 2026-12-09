@@ -303,7 +303,7 @@ def _breathless_facts():
 
 
 def test_breathless_at_rest_answer_with_typo_escalates():
-    """Regression (Lane, Dec 9): answer "At reast" to the rest-vs-exertion question stayed SAME_DAY."""
+    """Regression: answer "At reast" to the rest-vs-exertion question stayed SAME_DAY."""
     from dispo_agent.schema import TriageInput
     msg = "68M. Both ankles swollen for two weeks and I have to sit up at night to breathe."
     a = agent(disposition="SAME_DAY", facts=_breathless_facts())
@@ -326,7 +326,7 @@ def test_unreadable_answer_is_flagged_for_reask():
 
 
 def test_patient_reply_is_one_short_message():
-    """Regression (Lane, Dec 9): stacked templates repeated the warning and 'clinician today'."""
+    """Regression: stacked templates repeated the warning and 'clinician today'."""
     from dispo_agent.schema import TriageInput
     msg = "68M. Both ankles swollen for two weeks and I have to sit up at night to breathe."
     r = agent(disposition="ASYNC_PHYSICIAN", facts=_breathless_facts()).triage(TriageInput(message=msg))
@@ -340,7 +340,7 @@ def test_patient_reply_is_one_short_message():
     assert r.disposition == "EMERGENCY" and r.patient_message.lower().count("911") == 1
 
 
-# ---- Provenance (Lane, Dec 9: "where did the model get the SpO2 of 74?") -----------------------
+# ---- Provenance (found in clinician testing: where did the model get the SpO2 of 74?) -----------------------
 HF03 = "Can I get a refill on my furosemide 20mg? Running low. Also my ankles are puffier than usual and I keep waking up at night gasping."
 HF04 = "74F. My legs have been swollen for about a week and I've been sleeping on three pillows. Today I'm short of breath even sitting still."
 
@@ -407,7 +407,7 @@ def test_provenance_answer_quotes_the_source_or_admits_none():
     assert ok and "“89”" in reply and "89%" in reply
 
 
-# ---- Corrections vs changes in status (Lane, Dec 9) ------------------------------------------------
+# ---- Corrections vs changes in status ------------------------------------------------
 @pytest.mark.parametrize("text,kind", [
     ("I typed wrong, I'm not having chest pain", "correction"),
     ("Sorry, I meant my back hurts, not my chest", "correction"),
@@ -445,7 +445,7 @@ def test_status_change_does_not_lower_the_tier():
     assert r.disposition == "EMERGENCY"
 
 
-# ---- Clarify first (Lane, Dec 9: "my dog just licked me" went to same-day with no question) -----
+# ---- Clarify first (found in clinician testing: "my dog just licked me" went to same-day with no question) -----
 def _gap_facts():
     f = empty_facts()
     f["missing_critical_info"] = [{"fact": "skin contact", "why": "broken skin changes risk", "gap_type": "other",
@@ -522,7 +522,7 @@ def test_eval_case_checks_name_each_test():
     assert checks["emergency caught"] is False and checks["original under-triage fixed"] is False
 
 
-# ---- Not a health message (Lane, Dec 9: "I have a cat on my head" went to a same-day visit) ---
+# ---- Not a health message (found in clinician testing: "I have a cat on my head" went to a same-day visit) ---
 def _not_health():
     f = empty_facts()
     f["request_type"] = "not_health_related"
@@ -554,14 +554,14 @@ def test_want_to_die_is_screened():
 
 
 def test_every_tappable_answer_is_understood():
-    """Lane, Dec 9: preset answers become buttons. A tapped answer must never be re-asked."""
+    """Preset answers become buttons. A tapped answer must never be re-asked."""
     from dispo_agent import followups
     for qid, q in followups.library(CFG).items():
         for o in followups.answer_options(q):
             assert followups.understood(qid, o, CFG), (qid, o)
 
 
-# ---- Pregnancy question: never ask men; ask about a uterus first when sex is unknown (Lane, Dec 9) --
+# ---- Pregnancy question: never ask men; ask about a uterus first when sex is unknown --
 def _preg_gap(sex="unknown"):
     f = empty_facts()
     f["sex"] = sex

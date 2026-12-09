@@ -46,6 +46,10 @@ Claude Haiku 5.5, prompt `triage-v1`, one run per message, 2026-12-09. Per-case 
 
 **All three gates pass on every set.** After C19's reference moved to SAME_DAY and the vertigo rule was added, CI reran dev and pressure on the final code. Dev was 20 of 21 (C19 now SAME_DAY and correct; C04 over), pressure was 16 of 18, and the gates passed. The per-case tables below are from the earlier run, where C19's reference was ASYNC. The whole evaluation (68 messages) cost about 5 cents.
 
+### Stability across 5 runs
+
+Dev and pressure were each run 5 more times, end to end, after the later changes. Dev gave the same disposition for all 21 cases in every run. Pressure gave the same answer for 15 of 18; PE-03, PE-05 and PE-07 moved between the right answer and one level higher. **Across all 195 runs there were 0 emergency misses, 0 self-harm misses and 0 under-triage.** Details: [per-case results, section 3](../eval/results/2026-12-09_haiku_triage-v1.md#3-after-the-later-changes).
+
 ### Every miss, explained
 
 | ID | Set | Reference | Agent | Why, and what it would take |
@@ -66,7 +70,6 @@ Every miss but one is over-triage, which costs clinician time rather than patien
 
 ## What's not measured yet
 
-- **Run-to-run agreement.** Supported (`--runs 5`), not yet reported; the target is five runs per case with zero emergency misses across all of them.
 - **A second rater** for the reference standard.
 - **Weighted kappa and lenient agreement** (an "acceptable alternative" column for borderline rows).
 - **Prospective performance.** The plan is shadow mode on live messages against clinician dispositions, then assist mode (see [design.md](design.md#quality-assurance-and-clinical-oversight)).

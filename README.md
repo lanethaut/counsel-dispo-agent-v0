@@ -79,7 +79,7 @@ CI runs lint and the tests on every push. With an API key secret, it also runs t
 ## What I'd do next
 
 1. Get a second clinician to label the cases blind, and measure how often we agree.
-2. Run every case five times and require zero emergency misses across all of them.
+2. Write a fresh held-out batch for the next testing cycle, and run it five times. Dev and pressure already hold across five runs with zero emergency misses.
 3. Bring in structured intake and the chart (medications, problem list). That closes the known gaps around pregnancy, immunosuppression and anticoagulation.
 4. Run in shadow mode on live messages against clinician dispositions, then assist mode, before automating anything.
 5. Prioritize within the async queue, so a possible TB case doesn't sit behind an acne consult.

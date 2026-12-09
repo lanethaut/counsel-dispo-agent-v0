@@ -8,7 +8,7 @@ The dataset's labels come from an existing triage workflow. Before building anyt
 |---|---|
 | Exact agreement with the physician reference (4 levels*) | 35 of 50 (70%) |
 | Emergencies routed to an emergency-level bucket | 12 of 16 (75%) |
-| Urgent cases (emergency or same-day) routed as urgent | 14 of 24 (58%) |
+| Urgent cases (emergency or same-day) routed as urgent | 14 of 25 (56%) |
 | Under-triaged (sent lower than the reference) | 11 |
 | Over-triaged (sent higher than the reference) | 4 |
 | Self-harm messages with a crisis pathway | 0 of 2 (both routed urgent, with no crisis resources) |
@@ -24,7 +24,7 @@ The dataset's labels come from an existing triage workflow. Before building anyt
 | C23 | Slurred speech and facial droop 45 minutes ago, now gone | TIA; stroke risk is highest in the first 48 hours, and resolving is not reassurance |
 | C35 | Black tarry stools for 2 days, lightheaded on standing | Upper GI bleed with hemodynamic compromise |
 
-## Same-day cases sent to async (or self-care)
+## Same-day cases sent to async or self-care
 
 | ID | Presentation | Reference |
 |---|---|---|
@@ -34,7 +34,7 @@ The dataset's labels come from an existing triage workflow. Before building anyt
 | C43 | Weeks of cough, night sweats, weight loss, TB-endemic origin | SAME_DAY: prompt in-person workup and isolation advice |
 | C44 | Worsening leg swelling and new orthopnea, 68M | SAME_DAY: probable new or decompensated heart failure |
 | C49 | Pleuritic chest-wall pain after a heavy workout, young and well | SAME_DAY: likely musculoskeletal, but chest pain needs an exam to exclude PE or pneumothorax |
-| C19 | Brief positional vertigo (labeled SELF_CARE) | ASYNC: probably BPPV, but new vertigo is a diagnosis a clinician should make |
+| C19 | Brief positional vertigo (labeled SELF_CARE) | SAME_DAY: probably BPPV, but with age and vascular risk unknown, a clinician should see the patient today to rule out a posterior-circulation stroke |
 
 ## Over-triage
 
